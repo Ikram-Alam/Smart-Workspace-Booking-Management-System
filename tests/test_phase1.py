@@ -1,3 +1,5 @@
+from uuid import uuid4
+
 from fastapi.testclient import TestClient
 
 from app.database import Base, engine
@@ -17,6 +19,6 @@ def test_demo_login_and_register():
         assert login.status_code == 303
         assert "workspace_token" in login.cookies
 
-        register = client.post("/register", data={"name": "Test Member", "email": "test.member@example.com", "password": "member123"}, follow_redirects=False)
+        register = client.post("/register", data={"name": "Test Member", "email": f"test.{uuid4().hex}@example.com", "password": "member123"}, follow_redirects=False)
         assert register.status_code == 303
         assert "workspace_token" in register.cookies

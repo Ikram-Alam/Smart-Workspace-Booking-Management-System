@@ -5,3 +5,5 @@ patterns.md
 ui-design.md
 
 test/
+
+.env

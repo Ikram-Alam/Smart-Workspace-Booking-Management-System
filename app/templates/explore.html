@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Explore Workspaces - WorkSpace{% endblock %}
+{% block content %}
+<section class="py-10" x-data="workspaceExplore()">
+  <div class="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-sm font-semibold text-violet-300">Workspace directory</p>
+      <h1 class="mt-2 text-4xl font-bold">Find your perfect space</h1>
+    </div>
+    <input x-model="search" type="search" placeholder="Search workspaces" class="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-violet-400 sm:w-72">
+  </div>
+
+  <div class="mb-7 flex flex-wrap gap-2">
+    <button @click="nodeType=''" :class="nodeType === '' ? 'bg-violet-500/20 border-violet-400/40 text-violet-200' : 'border-white/10 text-slate-400'" class="rounded-full border px-4 py-2 text-sm">All</button>
+    <button @click="nodeType='desk'" :class="nodeType === 'desk' ? 'bg-violet-500/20 border-violet-400/40 text-violet-200' : 'border-white/10 text-slate-400'" class="rounded-full border px-4 py-2 text-sm">Desk</button>
+    <button @click="nodeType='meeting_room'" :class="nodeType === 'meeting_room' ? 'bg-violet-500/20 border-violet-400/40 text-violet-200' : 'border-white/10 text-slate-400'" class="rounded-full border px-4 py-2 text-sm">Meeting Room</button>
+    <button @click="nodeType='private_office'" :class="nodeType === 'private_office' ? 'bg-violet-500/20 border-violet-400/40 text-violet-200' : 'border-white/10 text-slate-400'" class="rounded-full border px-4 py-2 text-sm">Private Office</button>
+    <button @click="nodeType='conference_hall'" :class="nodeType === 'conference_hall' ? 'bg-violet-500/20 border-violet-400/40 text-violet-200' : 'border-white/10 text-slate-400'" class="rounded-full border px-4 py-2 text-sm">Hall</button>
+  </div>
+
+  <div class="mb-7 flex items-center gap-4">
+    <label class="text-sm text-slate-400" for="capacity">Minimum capacity</label>
+    <input id="capacity" x-model="capacity" type="range" min="1" max="40" class="accent-violet-500">
+    <span class="font-mono text-sm text-violet-200" x-text="capacity + ' people'"></span>
+  </div>
+
+  <div x-show="loading" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    {% for i in range(6) %}
+    <div class="glass h-64 animate-pulse bg-white/[0.03]"></div>
+    {% endfor %}
+  </div>
+
+  <div x-show="!loading" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <template x-for="workspace in filtered" :key="workspace.id">
+      <article class="workspace-card glass p-5">
+        <div class="mb-5 grid h-36 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500/20 via-violet-500/15 to-fuchsia-500/20">
+          <i :data-lucide="iconFor(workspace.node_type)" class="h-12 w-12 text-violet-300"></i>
+        </div>
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <p class="text-xs text-violet-300" x-text="workspace.path"></p>
+            <h2 class="mt-2 text-xl font-bold" x-text="workspace.name"></h2>
+          </div>
+          <span class="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-2 py-1 text-xs text-emerald-300" x-text="workspace.capacity + ' seats'"></span>
+        </div>
+        <div class="mt-5 flex items-end justify-between">
+          <div><span class="font-mono text-lg font-bold" x-text="'PKR ' + Number(workspace.price).toLocaleString()"></span><span class="text-xs text-slate-400" x-text="' / ' + workspace.price_unit"></span></div>
+          <a :href="'/workspaces/' + workspace.id" class="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold">View</a>
+        </div>
+      </article>
+    </template>
+  </div>
+
+  <div x-show="!loading && filtered.length === 0" class="glass grid min-h-64 place-items-center p-8 text-center">
+    <div><i data-lucide="search-x" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">No workspaces found</h2><p class="mt-2 text-sm text-slate-400">Try a different search or capacity filter.</p></div>
+  </div>
+</section>
+<script>
+  function workspaceExplore() {
+    return {
+      workspaces: [],
+      search: '',
+      nodeType: '',
+      capacity: 1,
+      loading: true,
+      async init() {
+        try {
+          const response = await fetch('/api/workspaces');
+          this.workspaces = await response.json();
+        } finally {
+          this.loading = false;
+          lucide.createIcons();
+        }
+      },
+      get filtered() {
+        const needle = this.search.toLowerCase();
+        return this.workspaces.filter(workspace =>
+          (!this.nodeType || workspace.node_type === this.nodeType) &&
+          workspace.capacity >= Number(this.capacity) &&
+          (!needle || workspace.name.toLowerCase().includes(needle) || workspace.path.toLowerCase().includes(needle))
+        );
+      },
+      iconFor(type) {
+        return {desk: 'monitor', meeting_room: 'presentation', private_office: 'door-open', conference_hall: 'users'}[type] || 'building-2';
+      }
+    };
+  }
+</script>
+{% endblock %}

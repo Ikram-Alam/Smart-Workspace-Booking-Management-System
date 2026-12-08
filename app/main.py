@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import Base, engine, SessionLocal
 from app.models import *  # Register all SQLAlchemy models.
 from app.seed import seed_database
-from app.routers import auth_routes, pages
+from app.routers import auth_routes, pages, workspaces
 
 
 @asynccontextmanager
@@ -22,5 +22,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="WorkSpace", lifespan=lifespan)
 app.mount("/public", StaticFiles(directory="public"), name="public")
+app.mount("/css", StaticFiles(directory="public/css"), name="css")
 app.include_router(pages.router)
 app.include_router(auth_routes.router)
+app.include_router(workspaces.router)

@@ -22,3 +22,5 @@ body {
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+.workspace-card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.workspace-card:hover { transform: translateY(-4px); box-shadow: 0 20px 50px -24px rgba(129,140,248,.55); border-color: rgba(167,139,250,.35); }
