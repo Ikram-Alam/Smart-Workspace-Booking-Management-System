@@ -5,10 +5,36 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import Booking, User, WorkspaceNode
+from app.models import Booking, MembershipPlan, User, WorkspaceNode
 from app.patterns.composite import WorkspaceGroup, WorkspaceLeaf, build_tree
+from app.patterns.decorator import BaseCost, Projector, Refreshments, decorate
 from app.patterns.factory import BookingFactory
+from app.patterns.strategy import BasicStrategy, PremiumStrategy, PricingContext, strategy_for
 from app.routers.workspaces import has_booking_conflict
+
+
+def test_decorator_adds_selected_addons_and_database_prices():
+    base = BaseCost("Meeting Room A", 4000)
+    priced = decorate(base, ["projector", "refreshments"])
+
+    assert priced.cost() == 5300
+    assert priced.items() == [
+        ("Meeting Room A", 4000),
+        ("Projector", 500),
+        ("Refreshments", 800),
+    ]
+    assert decorate(base, ["projector"], {"projector": 650}).cost() == 4650
+    assert isinstance(priced, Refreshments)
+    assert isinstance(priced.inner, Projector)
+
+
+def test_strategy_applies_plan_discount_after_addons():
+    discount, total = PricingContext(PremiumStrategy()).apply(5300)
+
+    assert discount == 530
+    assert total == 4770
+    assert PricingContext(BasicStrategy()).apply(5300) == (0, 5300)
+    assert strategy_for(None).name == "Basic"
 
 
 def test_composite_floor_capacity_and_units():
@@ -107,6 +133,73 @@ def test_workspace_api_and_member_pages():
 
         detail = client.get(f"/workspaces/{workspace_id}")
         assert detail.status_code == 200
+
+
+def test_booking_price_preview_requires_login_and_uses_membership_and_addons():
+    workspaces = SessionLocal()
+    try:
+        workspace = workspaces.query(WorkspaceNode).filter_by(node_type="meeting_room").first()
+        workspace_id = workspace.id
+    finally:
+        workspaces.close()
+
+    payload = {
+        "workspace_id": workspace_id,
+        "start": "2026-12-08T10:00:00",
+        "end": "2026-12-08T12:00:00",
+        "addon_keys": ["projector", "refreshments"],
+    }
+    with TestClient(app) as client:
+        assert client.post("/api/bookings/preview", json=payload).status_code == 401
+        client.post(
+            "/login",
+            data={"email": "sara@example.com", "password": "member123"},
+            follow_redirects=False,
+        )
+        response = client.post("/api/bookings/preview", json=payload)
+
+    assert response.status_code == 200
+    preview = response.json()
+    assert preview["plan"] == "Premium"
+    assert preview["discount_percent"] == 10
+    assert preview["subtotal"] > preview["discount"] > 0
+    assert preview["total"] == preview["subtotal"] - preview["discount"]
+    assert [item["label"] for item in preview["items"]][-2:] == ["Projector", "Refreshments"]
+
+
+def test_membership_page_updates_and_persists_current_users_plan():
+    db = SessionLocal()
+    try:
+        premium_plan_id = db.query(MembershipPlan).filter_by(strategy_key="premium").one().id
+        original_plan_id = db.query(User).filter_by(email="ali@example.com").one().plan_id
+    finally:
+        db.close()
+
+    try:
+        with TestClient(app) as client:
+            client.post(
+                "/login",
+                data={"email": "ali@example.com", "password": "member123"},
+                follow_redirects=False,
+            )
+            page = client.get("/membership")
+            assert page.status_code == 200
+            assert "More focus, better rates" in page.text
+
+            response = client.post("/membership", data={"plan_id": premium_plan_id}, follow_redirects=False)
+            assert response.status_code == 303
+            assert response.headers["location"] == "/membership?updated=1"
+            updated_page = client.get(response.headers["location"])
+            assert "Your membership has been updated" in updated_page.text
+            assert "Your current plan" in updated_page.text
+    finally:
+        db = SessionLocal()
+        try:
+            user = db.query(User).filter_by(email="ali@example.com").one()
+            user.plan_id = original_plan_id
+            db.commit()
+        finally:
+            db.close()
 
 
 def test_admin_tree_requires_admin():

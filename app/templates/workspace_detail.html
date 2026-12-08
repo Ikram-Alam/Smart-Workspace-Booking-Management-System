@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ workspace.name }} - WorkSpace{% endblock %}
 {% block content %}
-<section class="py-10" x-data="workspaceDetail('{{ workspace.id }}')">
+<section class="py-10" x-data="workspaceDetail('{{ workspace.id }}', '{{ workspace.node_type }}')">
   <a href="/explore" class="mb-6 inline-flex items-center gap-2 text-sm text-slate-400 hover:text-white"><i data-lucide="arrow-left" class="h-4 w-4"></i> Back to explore</a>
   <div class="grid gap-6 lg:grid-cols-[1fr_380px]">
     <article class="glass p-6 sm:p-8">
@@ -21,14 +21,67 @@
       <p class="text-sm text-slate-400">Starting from</p>
       <p class="mt-2 font-mono text-3xl font-bold">PKR {{ "{:,.0f}".format(workspace.price) }} <span class="text-sm font-normal text-slate-400">/ {{ workspace.price_unit }}</span></p>
       <label class="mt-6 block text-sm font-medium">Date
-        <input x-model="date" @change="loadAvailability" type="date" class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none focus:border-violet-400">
+        <input x-model="date" @change="loadAvailability(); queuePricePreview()" type="date" class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-slate-100 outline-none focus:border-violet-400">
       </label>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <label class="block text-sm font-medium">Start time
+          <input x-model="startTime" @change="queuePricePreview" type="time" class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-slate-100 outline-none focus:border-violet-400">
+        </label>
+        <label class="block text-sm font-medium">End time
+          <input x-model="endTime" @change="queuePricePreview" type="time" class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-slate-100 outline-none focus:border-violet-400">
+        </label>
+      </div>
       <div class="mt-5">
         <div class="mb-3 flex items-center justify-between text-xs"><span class="text-slate-400">Availability 08:00-20:00</span><span class="text-emerald-300" x-text="availableCount + ' hours free'"></span></div>
         <div class="grid grid-cols-6 gap-1">
           <template x-for="slot in slots" :key="slot.start">
             <div :title="slot.start + '-' + slot.end" :class="slot.available ? 'bg-emerald-400/40' : 'bg-rose-400/50'" class="h-3 rounded-full"></div>
           </template>
+        </div>
+      </div>
+      <fieldset class="mt-6">
+        <legend class="text-sm font-semibold">Optional add-ons</legend>
+        <div class="mt-3 grid gap-2">
+          {% for addon in addons %}
+          <label class="flex cursor-pointer items-center justify-between rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2 text-sm">
+            <span class="flex items-center gap-2">
+              <input type="checkbox" value="{{ addon.key }}" x-model="addonKeys" @change="queuePricePreview" class="accent-violet-500">
+              {{ addon.name }}
+            </span>
+            <span class="font-mono text-xs text-slate-400">PKR {{ "{:,.0f}".format(addon.price) }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="mt-6 rounded-xl border border-white/10 bg-black/20 p-4" aria-live="polite">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="font-semibold">Price estimate</h2>
+          <span x-show="pricing" class="rounded-full bg-violet-400/10 px-2 py-1 text-xs text-violet-200" x-text="pricing ? pricing.plan + (pricing.discount_percent ? ' · ' + pricing.discount_percent + '% off' : '') : ''"></span>
+        </div>
+        <div x-show="priceLoading" class="space-y-2" aria-label="Calculating price">
+          <div class="h-4 animate-pulse rounded bg-white/10"></div>
+          <div class="h-4 w-2/3 animate-pulse rounded bg-white/10"></div>
+        </div>
+        <div x-show="priceError" x-text="priceError" class="text-sm text-rose-300"></div>
+        <div x-show="pricing && !priceLoading" class="space-y-2 text-sm">
+          <template x-for="item in (pricing ? pricing.items : [])" :key="item.label">
+            <div class="flex justify-between gap-3 text-slate-300">
+              <span x-text="item.label"></span>
+              <span class="font-mono" x-text="'PKR ' + Number(item.amount).toLocaleString()"></span>
+            </div>
+          </template>
+          <div class="flex justify-between border-t border-white/10 pt-2">
+            <span>Subtotal</span>
+            <span class="font-mono" x-text="pricing ? 'PKR ' + Number(pricing.subtotal).toLocaleString() : ''"></span>
+          </div>
+          <div x-show="pricing && pricing.discount > 0" class="flex justify-between text-emerald-300">
+            <span>Membership discount</span>
+            <span class="font-mono" x-text="pricing ? '- PKR ' + Number(pricing.discount).toLocaleString() : ''"></span>
+          </div>
+          <div class="flex justify-between border-t border-white/10 pt-2 text-base font-bold">
+            <span>Total</span>
+            <span class="font-mono" x-text="pricing ? 'PKR ' + Number(pricing.total).toLocaleString() : ''"></span>
+          </div>
         </div>
       </div>
       <div x-show="loading" class="mt-5 h-16 animate-pulse rounded-xl bg-white/5"></div>
@@ -38,13 +91,58 @@
   </div>
 </section>
 <script>
-  function workspaceDetail(workspaceId) {
+  function workspaceDetail(workspaceId, workspaceType) {
+    const now = new Date();
+    const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     return {
-      date: new Date().toISOString().slice(0, 10),
+      date: localDate,
+      startTime: workspaceType === 'private_office' ? '08:00' : '10:00',
+      endTime: workspaceType === 'private_office' ? '16:00' : '12:00',
+      addonKeys: [],
       slots: [],
       loading: true,
       error: '',
-      async init() { await this.loadAvailability(); },
+      pricing: null,
+      priceLoading: true,
+      priceError: '',
+      priceTimer: null,
+      priceRequestId: 0,
+      async init() {
+        await Promise.all([this.loadAvailability(), this.loadPricePreview()]);
+      },
+      queuePricePreview() {
+        clearTimeout(this.priceTimer);
+        this.pricing = null;
+        this.priceLoading = true;
+        this.priceError = '';
+        this.priceTimer = setTimeout(() => this.loadPricePreview(), 250);
+      },
+      async loadPricePreview() {
+        const requestId = ++this.priceRequestId;
+        this.priceLoading = true;
+        this.priceError = '';
+        try {
+          const response = await fetch('/api/bookings/preview', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+              workspace_id: Number(workspaceId),
+              start: this.date + 'T' + this.startTime + ':00',
+              end: this.date + 'T' + this.endTime + ':00',
+              addon_keys: this.addonKeys
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not calculate the price.');
+          }
+          if (requestId === this.priceRequestId) this.pricing = data;
+        } catch (error) {
+          if (requestId === this.priceRequestId) this.priceError = error.message;
+        } finally {
+          if (requestId === this.priceRequestId) this.priceLoading = false;
+        }
+      },
       async loadAvailability() {
         this.loading = true;
         this.error = '';

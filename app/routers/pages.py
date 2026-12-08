@@ -1,12 +1,11 @@
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app.auth import get_current_user
-from app.auth import require_admin
+from app.auth import get_current_user, require_admin
 from app.database import get_db
-from app.models import WorkspaceNode
+from app.models import Addon, MembershipPlan, User, WorkspaceNode
 from app.patterns.composite import build_tree, path_of
 
 router = APIRouter()
@@ -71,8 +70,38 @@ async def workspace_detail(workspace_id: int, request: Request, db: Session = De
         "workspace": workspace,
         "path": path_of(workspace, by_id),
         "tree": tree,
+        "addons": db.query(Addon).order_by(Addon.price).all(),
     })
     return templates.TemplateResponse(request, "workspace_detail.html", context)
+
+
+@router.get("/membership", response_class=HTMLResponse)
+async def membership(
+    request: Request,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    context = page_context(request, db)
+    context.update({
+        "current_user": user,
+        "plans": db.query(MembershipPlan).order_by(MembershipPlan.monthly_price).all(),
+        "plan_updated": request.query_params.get("updated") == "1",
+    })
+    return templates.TemplateResponse(request, "membership.html", context)
+
+
+@router.post("/membership")
+async def update_membership(
+    plan_id: int = Form(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    plan = db.get(MembershipPlan, plan_id)
+    if plan is None:
+        raise HTTPException(status_code=404, detail="Membership plan not found")
+    user.plan_id = plan.id
+    db.commit()
+    return RedirectResponse(url="/membership?updated=1", status_code=303)
 
 
 @router.get("/admin/workspaces", response_class=HTMLResponse)

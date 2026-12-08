@@ -14,7 +14,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/custom.css">
+  <link rel="stylesheet" href="/public/css/custom.css">
 </head>
 <body class="font-sans text-slate-100" x-data="{dark: true}" x-init="dark = localStorage.getItem('workspace-theme') !== 'light'">
   <div class="fixed inset-0 -z-10 pointer-events-none"></div>
@@ -27,6 +27,7 @@
       <div class="flex items-center gap-3">
         {% if current_user %}
           <a href="/explore" class="hidden rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10 sm:block">Explore</a>
+          <a href="/membership" class="hidden rounded-xl px-3 py-2 text-sm text-slate-300 hover:bg-white/10 sm:block">Membership</a>
           <span class="hidden text-sm text-slate-400 sm:block">{{ current_user.name }}</span>
           {% if current_user.role == "admin" %}<a href="/admin/workspaces" class="rounded-full border border-fuchsia-400/30 bg-fuchsia-400/10 px-3 py-1 text-xs text-fuchsia-300">Admin</a>{% endif %}
           <form action="/logout" method="post"><button class="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Logout</button></form>

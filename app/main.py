@@ -6,7 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.database import Base, engine, SessionLocal
 from app.models import *  # Register all SQLAlchemy models.
 from app.seed import seed_database
-from app.routers import auth_routes, pages, workspaces
+from app.routers import auth_routes, bookings, pages, workspaces
 
 
 @asynccontextmanager
@@ -26,3 +26,4 @@ app.mount("/css", StaticFiles(directory="public/css"), name="css")
 app.include_router(pages.router)
 app.include_router(auth_routes.router)
 app.include_router(workspaces.router)
+app.include_router(bookings.router)
