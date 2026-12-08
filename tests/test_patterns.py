@@ -5,10 +5,12 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.main import app
-from app.models import Booking, MembershipPlan, User, WorkspaceNode
+from app.models import Booking, MembershipPlan, Notification, Payment, User, WorkspaceNode, booking_addons
+from app.patterns.adapter import get_gateway
 from app.patterns.composite import WorkspaceGroup, WorkspaceLeaf, build_tree
 from app.patterns.decorator import BaseCost, Projector, Refreshments, decorate
 from app.patterns.factory import BookingFactory
+from app.patterns.observer import EventBus, Observer
 from app.patterns.strategy import BasicStrategy, PremiumStrategy, PricingContext, strategy_for
 from app.routers.workspaces import has_booking_conflict
 
@@ -35,6 +37,32 @@ def test_strategy_applies_plan_discount_after_addons():
     assert total == 4770
     assert PricingContext(BasicStrategy()).apply(5300) == (0, 5300)
     assert strategy_for(None).name == "Basic"
+
+
+def test_payment_adapters_normalize_all_simulated_outcomes():
+    expected = {"success": "SUCCESS", "failed": "FAILED", "pending": "PENDING"}
+
+    for provider in ("a", "b"):
+        for outcome, status in expected.items():
+            result = get_gateway(provider).process_payment(4200, outcome)
+            assert result.status == status
+            assert result.reference
+
+
+def test_event_bus_notifies_subscribers():
+    class Recorder(Observer):
+        def __init__(self):
+            self.events = []
+
+        def update(self, event, data, db):
+            self.events.append((event, data["code"]))
+
+    bus = EventBus()
+    observer = Recorder()
+    bus.subscribe("booking.confirmed", observer)
+    bus.publish("booking.confirmed", {"code": "WS-TEST"}, None)
+
+    assert observer.events == [("booking.confirmed", "WS-TEST")]
 
 
 def test_composite_floor_capacity_and_units():
@@ -197,6 +225,128 @@ def test_membership_page_updates_and_persists_current_users_plan():
         try:
             user = db.query(User).filter_by(email="ali@example.com").one()
             user.plan_id = original_plan_id
+            db.commit()
+        finally:
+            db.close()
+
+
+def test_checkout_booking_notifications_and_refund_lifecycle():
+    db = SessionLocal()
+    try:
+        workspace_id = db.query(WorkspaceNode).filter_by(name="Meeting Room A").one().id
+    finally:
+        db.close()
+
+    booking_ids = []
+    try:
+        with TestClient(app) as client:
+            login = client.post(
+                "/login",
+                data={"email": "sara@example.com", "password": "member123"},
+                follow_redirects=False,
+            )
+            assert login.status_code == 303
+
+            form = {
+                "workspace_id": workspace_id,
+                "date": "2099-12-08",
+                "start_time": "10:00",
+                "end_time": "12:00",
+                "addon_keys": ["projector", "refreshments"],
+            }
+            checkout = client.post("/checkout", data=form)
+            assert checkout.status_code == 200
+            assert "Provider A" in checkout.text
+
+            payment = client.post(
+                "/checkout/pay",
+                data={**form, "provider": "a", "simulate": "success"},
+                follow_redirects=False,
+            )
+            assert payment.status_code == 303
+            booking_id = int(payment.headers["location"].rsplit("/", 1)[1])
+            booking_ids.append(booking_id)
+            result_page = client.get(payment.headers["location"])
+            assert result_page.status_code == 200
+            assert "Payment received" in result_page.text
+            assert client.get(f"/invoice/{booking_id}").status_code == 200
+
+            overlapping = client.post("/api/bookings", json={
+                "workspace_id": workspace_id,
+                "start": "2099-12-08T11:00:00",
+                "end": "2099-12-08T13:00:00",
+                "addon_keys": [],
+                "provider": "a",
+                "simulate": "success",
+            })
+            assert overlapping.status_code == 409
+
+            pending = client.post("/api/bookings", json={
+                "workspace_id": workspace_id,
+                "start": "2099-12-08T12:00:00",
+                "end": "2099-12-08T13:00:00",
+                "addon_keys": [],
+                "provider": "b",
+                "simulate": "pending",
+            })
+            assert pending.status_code == 201
+            pending_id = pending.json()["id"]
+            booking_ids.append(pending_id)
+            assert pending.json()["status"] == "PENDING_PAYMENT"
+
+            failed = client.post("/api/bookings", json={
+                "workspace_id": workspace_id,
+                "start": "2099-12-08T13:00:00",
+                "end": "2099-12-08T14:00:00",
+                "addon_keys": [],
+                "provider": "a",
+                "simulate": "failed",
+            })
+            assert failed.status_code == 201
+            failed_id = failed.json()["id"]
+            booking_ids.append(failed_id)
+            assert failed.json()["status"] == "CANCELLED"
+
+            cancel = client.post(f"/bookings/{booking_id}/cancel", follow_redirects=False)
+            assert cancel.status_code == 303
+            pending_cancel = client.post(f"/api/bookings/{pending_id}/cancel")
+            assert pending_cancel.status_code == 200
+            assert pending_cancel.json()["refund_amount"] == 0
+
+            my_bookings = client.get("/my-bookings")
+            assert my_bookings.status_code == 200
+            assert "My bookings" in my_bookings.text
+            notification_page = client.get("/notifications")
+            assert notification_page.status_code == 200
+            assert "refund initiated" in notification_page.text
+            assert "Payment for" in notification_page.text
+
+        db = SessionLocal()
+        try:
+            payments = {
+                payment.booking_id: payment.status
+                for payment in db.query(Payment).filter(Payment.booking_id.in_(booking_ids)).all()
+            }
+            assert payments[booking_id] == "REFUNDED"
+            assert payments[pending_id] == "PENDING"
+            assert payments[failed_id] == "FAILED"
+        finally:
+            db.close()
+    finally:
+        db = SessionLocal()
+        try:
+            for booking_id in booking_ids:
+                booking = db.get(Booking, booking_id)
+                if booking is None:
+                    continue
+                db.query(Notification).filter(
+                    Notification.message.contains(booking.code)
+                ).delete(synchronize_session=False)
+                db.query(Payment).filter_by(booking_id=booking_id).delete(synchronize_session=False)
+                db.execute(
+                    booking_addons.delete().where(booking_addons.c.booking_id == booking_id)
+                )
+                db.delete(booking)
             db.commit()
         finally:
             db.close()

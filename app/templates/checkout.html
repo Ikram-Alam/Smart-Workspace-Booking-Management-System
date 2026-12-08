@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{% if booking %}Booking {{ booking.code }}{% else %}Checkout{% endif %} - WorkSpace{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl py-10">
+  {% if booking %}
+  <div class="mb-8 flex items-center justify-between">
+    <div>
+      <p class="text-sm font-semibold text-violet-300">Checkout - Complete</p>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Booking {{ booking.code }}</h1>
+    </div>
+    <span class="rounded-full border px-3 py-1 text-xs font-semibold
+      {% if booking.status == 'CONFIRMED' %}border-emerald-400/30 bg-emerald-400/10 text-emerald-300
+      {% elif booking.status == 'CANCELLED' %}border-rose-400/30 bg-rose-400/10 text-rose-300
+      {% else %}border-amber-400/30 bg-amber-400/10 text-amber-300{% endif %}">
+      {{ booking.status|replace('_', ' ')|title }}
+    </span>
+  </div>
+
+  <article class="glass p-6 sm:p-8">
+    {% if not payment %}
+      <div class="mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/10 text-amber-300"><i data-lucide="clock-3" class="h-7 w-7"></i></div>
+      <h2 class="text-2xl font-bold">Request submitted</h2>
+      <p class="mt-2 text-slate-400">This hall booking is awaiting admin approval. No payment has been taken.</p>
+    {% elif payment.status == 'SUCCESS' %}
+      <div class="mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-emerald-400/10 text-emerald-300"><i data-lucide="circle-check" class="h-7 w-7"></i></div>
+      <h2 class="text-2xl font-bold">Payment received</h2>
+      <p class="mt-2 text-slate-400">Your booking is confirmed. This was a simulated payment; no real charge was made.</p>
+    {% elif payment.status == 'PENDING' %}
+      <div class="mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-amber-400/10 text-amber-300"><i data-lucide="clock-3" class="h-7 w-7"></i></div>
+      <h2 class="text-2xl font-bold">Payment pending</h2>
+      <p class="mt-2 text-slate-400">The provider has not confirmed this payment yet. Your time is reserved while it is pending.</p>
+    {% else %}
+      <div class="mb-6 grid h-14 w-14 place-items-center rounded-2xl bg-rose-400/10 text-rose-300"><i data-lucide="circle-x" class="h-7 w-7"></i></div>
+      <h2 class="text-2xl font-bold">Payment failed</h2>
+      <p class="mt-2 text-slate-400">The simulated payment was declined and this booking was cancelled.</p>
+    {% endif %}
+
+    <div class="mt-7 grid gap-4 border-t border-white/10 pt-5 sm:grid-cols-2">
+      <div><p class="text-xs text-slate-400">Workspace</p><p class="mt-1 font-semibold">{{ workspace.name }}</p></div>
+      <div><p class="text-xs text-slate-400">Date and time</p><p class="mt-1 font-semibold">{{ booking.start_time.strftime("%b %d, %Y - %H:%M") }} - {{ booking.end_time.strftime("%H:%M") }}</p></div>
+      <div><p class="text-xs text-slate-400">Total</p><p class="mt-1 font-mono text-lg font-bold">PKR {{ "{:,.0f}".format(booking.total) }}</p></div>
+      {% if payment %}
+      <div><p class="text-xs text-slate-400">Payment</p><p class="mt-1 font-semibold">{{ payment.provider }} - {{ payment.status|title }}</p><p class="font-mono text-xs text-slate-500">{{ payment.reference }}</p></div>
+      {% endif %}
+    </div>
+
+    <div class="mt-7 flex flex-wrap gap-3">
+      <a href="/invoice/{{ booking.id }}" class="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold">View invoice</a>
+      <a href="/my-bookings" class="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold hover:bg-white/5">My bookings</a>
+      {% if booking.status != 'CANCELLED' %}
+      <div x-data="{confirming: false}">
+        <button type="button" @click="confirming = true" class="rounded-xl border border-rose-400/20 px-5 py-3 text-sm font-semibold text-rose-300 hover:bg-rose-400/10">Cancel booking</button>
+        <div x-show="confirming" class="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title">
+          <div class="glass w-full max-w-md p-6">
+            <h2 id="cancel-title" class="text-xl font-bold">Cancel this booking?</h2>
+            <p class="mt-2 text-sm text-slate-400">A successful payment will be marked for refund. Pending or failed payments are not refunded.</p>
+            <div class="mt-6 flex justify-end gap-3">
+              <button type="button" @click="confirming = false" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Keep booking</button>
+              <form action="/bookings/{{ booking.id }}/cancel" method="post"><button class="rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold">Confirm cancel</button></form>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="mb-8">
+    <p class="text-sm font-semibold text-violet-300">Step 2 of 3 - Payment</p>
+    <h1 class="mt-2 text-4xl font-extrabold">Review and checkout</h1>
+    <div class="mt-5 flex items-center gap-2 text-xs text-slate-400">
+      <span class="rounded-full bg-emerald-400/10 px-3 py-1 text-emerald-300">1 - Details</span>
+      <span class="h-px flex-1 bg-white/10"></span>
+      <span class="rounded-full bg-violet-400/15 px-3 py-1 text-violet-200">2 - Payment</span>
+      <span class="h-px flex-1 bg-white/10"></span>
+      <span>3 - Done</span>
+    </div>
+  </div>
+
+  <article class="glass p-6 sm:p-8">
+    {% if checkout_error %}
+    <div role="alert" class="mb-6 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{{ checkout_error }}</div>
+    {% endif %}
+    <div class="flex items-start justify-between gap-4">
+      <div>
+        <p class="text-sm text-slate-400">{{ pricing.path }}</p>
+        <h2 class="mt-1 text-2xl font-bold">{{ workspace.name }}</h2>
+        <p class="mt-2 text-sm text-slate-400">{{ date }} | {{ start_time }}-{{ end_time }}</p>
+      </div>
+      <span class="rounded-full bg-violet-400/10 px-3 py-1 text-xs text-violet-200">{{ pricing.plan }}</span>
+    </div>
+
+    <div class="mt-6 space-y-3 border-y border-white/10 py-5 text-sm">
+      {% for item in pricing["items"] %}
+      <div class="flex justify-between gap-3 text-slate-300"><span>{{ item.label }}</span><span class="font-mono">PKR {{ "{:,.0f}".format(item.amount) }}</span></div>
+      {% endfor %}
+      <div class="flex justify-between pt-2"><span>Subtotal</span><span class="font-mono">PKR {{ "{:,.0f}".format(pricing.subtotal) }}</span></div>
+      {% if pricing.discount %}
+      <div class="flex justify-between text-emerald-300"><span>{{ pricing.plan }} membership discount</span><span class="font-mono">- PKR {{ "{:,.0f}".format(pricing.discount) }}</span></div>
+      {% endif %}
+      <div class="flex justify-between border-t border-white/10 pt-3 text-lg font-bold"><span>Total</span><span class="font-mono">PKR {{ "{:,.0f}".format(pricing.total) }}</span></div>
+    </div>
+
+    <form action="/checkout/pay" method="post" class="mt-6">
+      <input type="hidden" name="workspace_id" value="{{ workspace.id }}">
+      <input type="hidden" name="date" value="{{ date }}">
+      <input type="hidden" name="start_time" value="{{ start_time }}">
+      <input type="hidden" name="end_time" value="{{ end_time }}">
+      {% for key in addon_keys %}<input type="hidden" name="addon_keys" value="{{ key }}">{% endfor %}
+      {% if pricing.status == "PENDING_APPROVAL" %}
+      <input type="hidden" name="provider" value="a">
+      <input type="hidden" name="simulate" value="success">
+      <div class="rounded-xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-200">Conference hall requests require admin approval. No payment is taken at this step.</div>
+      {% else %}
+      <fieldset>
+        <legend class="text-sm font-semibold">Choose a simulated payment provider</legend>
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 has-[:checked]:border-violet-400/50 has-[:checked]:bg-violet-400/10">
+            <input type="radio" name="provider" value="a" checked class="accent-violet-500">
+            <span><span class="block font-semibold">Provider A</span><span class="text-xs text-slate-400">Mock wallet gateway</span></span>
+          </label>
+          <label class="flex cursor-pointer items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4 has-[:checked]:border-violet-400/50 has-[:checked]:bg-violet-400/10">
+            <input type="radio" name="provider" value="b" class="accent-violet-500">
+            <span><span class="block font-semibold">Provider B</span><span class="text-xs text-slate-400">Mock card gateway</span></span>
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="mt-6">
+        <legend class="text-sm font-semibold">Simulate payment outcome</legend>
+        <div class="mt-3 flex flex-wrap gap-2">
+          {% for outcome, label in [("success", "Success"), ("failed", "Failed"), ("pending", "Pending")] %}
+          <label class="cursor-pointer rounded-xl border border-white/10 px-4 py-2 text-sm has-[:checked]:border-violet-400/50 has-[:checked]:bg-violet-400/10 has-[:checked]:text-violet-200">
+            <input type="radio" name="simulate" value="{{ outcome }}" {% if outcome == "success" %}checked{% endif %} class="sr-only">
+            {{ label }}
+          </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <p class="mt-4 text-xs text-slate-500">Demo only. No real payment will be processed.</p>
+      {% endif %}
+      <div class="mt-7 flex flex-wrap gap-3">
+        <button {% if checkout_error %}disabled{% endif %} class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-6 py-3 font-semibold shadow-[0_0_30px_-10px_rgba(99,102,241,.7)] disabled:cursor-not-allowed disabled:opacity-50">
+          {% if pricing.status == "PENDING_APPROVAL" %}Submit booking request{% else %}Pay PKR {{ "{:,.0f}".format(pricing.total) }}{% endif %}
+        </button>
+        <a href="/workspaces/{{ workspace.id }}" class="rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold hover:bg-white/5">Back to workspace</a>
+      </div>
+    </form>
+  </article>
+  {% endif %}
+</section>
+{% endblock %}
