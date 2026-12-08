@@ -1,9 +1,34 @@
-.env
-AGENT.md
-implementation.md
-patterns.md
-ui-design.md
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
-test/
+# Virtual environments
+.venv/
+venv/
+env/
 
+# Environment and secrets
 .env
+.env.*
+!.env.example
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
