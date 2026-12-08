@@ -1,0 +1,7 @@
+.env
+AGENT.md
+implementation.md
+patterns.md
+ui-design.md
+
+test/
