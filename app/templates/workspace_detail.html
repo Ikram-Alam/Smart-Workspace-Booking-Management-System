@@ -8,8 +8,8 @@
       <div class="mb-8 grid h-72 place-items-center rounded-2xl bg-gradient-to-br from-indigo-500/20 via-violet-500/15 to-fuchsia-500/20">
         <i data-lucide="{% if workspace.node_type == 'desk' %}monitor{% elif workspace.node_type == 'meeting_room' %}presentation{% elif workspace.node_type == 'private_office' %}door-open{% else %}users{% endif %}" class="h-16 w-16 text-violet-300"></i>
       </div>
-      <p class="text-sm text-violet-300">{{ path }}</p>
-      <h1 class="mt-2 text-4xl font-bold">{{ workspace.name }}</h1>
+      <p class="break-words text-sm text-violet-300">{{ path }}</p>
+      <h1 class="mt-2 break-words text-3xl font-bold sm:text-4xl">{{ workspace.name }}</h1>
       <p class="mt-4 max-w-2xl leading-7 text-slate-400">{{ workspace.description or "A modern workspace ready for focused work and collaboration." }}</p>
       <div class="mt-7 flex flex-wrap gap-3">
         <span class="rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm"><i data-lucide="users" class="mr-1 inline h-4 w-4 text-violet-300"></i>{{ workspace.capacity }} seats</span>
@@ -33,12 +33,17 @@
         </label>
       </div>
       <div class="mt-5">
-        <div class="mb-3 flex items-center justify-between text-xs"><span class="text-slate-400">Availability 08:00-20:00</span><span class="text-emerald-300" x-text="availableCount + ' hours free'"></span></div>
-        <div class="grid grid-cols-6 gap-1">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs"><span class="text-slate-400">Availability 08:00-20:00</span><span x-show="loading" x-cloak class="text-slate-400">Checking availability...</span><span x-show="!loading && !error" x-cloak class="text-emerald-300" x-text="availableCount + ' hours free'"></span></div>
+        <div class="mb-2 flex flex-wrap gap-3 text-[11px] text-slate-400"><span class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-emerald-400/70"></i>Available</span><span class="inline-flex items-center gap-1.5"><i class="h-2 w-2 rounded-full bg-rose-400/70"></i>Reserved</span></div>
+        <div x-show="loading" x-cloak aria-label="Loading availability" class="grid grid-cols-6 gap-1">
+          <template x-for="slot in 6" :key="slot"><div class="h-3 animate-pulse rounded-full bg-white/10"></div></template>
+        </div>
+        <div x-show="!loading && slots.length" x-cloak class="grid grid-cols-6 gap-1">
           <template x-for="slot in slots" :key="slot.start">
             <div :title="slot.start + '-' + slot.end" :class="slot.available ? 'bg-emerald-400/40' : 'bg-rose-400/50'" class="h-3 rounded-full"></div>
           </template>
         </div>
+        <p x-show="!loading && !error && !slots.length" x-cloak class="rounded-xl border border-white/10 px-3 py-2 text-xs text-slate-400">No availability information for this date.</p>
       </div>
       <fieldset class="mt-6">
         <legend class="text-sm font-semibold">Optional add-ons</legend>
@@ -51,20 +56,22 @@
             </span>
             <span class="font-mono text-xs text-slate-400">PKR {{ "{:,.0f}".format(addon.price) }}</span>
           </label>
+          {% else %}
+          <p class="rounded-xl border border-white/10 px-3 py-3 text-sm text-slate-400">No add-ons are available for this workspace.</p>
           {% endfor %}
         </div>
       </fieldset>
       <div class="mt-6 rounded-xl border border-white/10 bg-black/20 p-4" aria-live="polite">
         <div class="mb-3 flex items-center justify-between">
           <h2 class="font-semibold">Price estimate</h2>
-          <span x-show="pricing" class="rounded-full bg-violet-400/10 px-2 py-1 text-xs text-violet-200" x-text="pricing ? pricing.plan + (pricing.discount_percent ? ' · ' + pricing.discount_percent + '% off' : '') : ''"></span>
+          <span x-show="pricing" x-cloak class="rounded-full bg-violet-400/10 px-2 py-1 text-xs text-violet-200" x-text="pricing ? pricing.plan + (pricing.discount_percent ? ' · ' + pricing.discount_percent + '% off' : '') : ''"></span>
         </div>
-        <div x-show="priceLoading" class="space-y-2" aria-label="Calculating price">
+        <div x-show="priceLoading" x-cloak role="status" aria-label="Calculating price" class="space-y-2">
           <div class="h-4 animate-pulse rounded bg-white/10"></div>
           <div class="h-4 w-2/3 animate-pulse rounded bg-white/10"></div>
         </div>
-        <div x-show="priceError" x-text="priceError" class="text-sm text-rose-300"></div>
-        <div x-show="pricing && !priceLoading" class="space-y-2 text-sm">
+        <div x-show="priceError" x-cloak x-text="priceError" class="text-sm text-rose-300"></div>
+        <div x-show="pricing && !priceLoading" x-cloak class="space-y-2 text-sm">
           <template x-for="item in (pricing ? pricing.items : [])" :key="item.label">
             <div class="flex justify-between gap-3 text-slate-300">
               <span x-text="item.label"></span>
@@ -75,7 +82,7 @@
             <span>Subtotal</span>
             <span class="font-mono" x-text="pricing ? 'PKR ' + Number(pricing.subtotal).toLocaleString() : ''"></span>
           </div>
-          <div x-show="pricing && pricing.discount > 0" class="flex justify-between text-emerald-300">
+          <div x-show="pricing && pricing.discount > 0" x-cloak class="flex justify-between text-emerald-300">
             <span>Membership discount</span>
             <span class="font-mono" x-text="pricing ? '- PKR ' + Number(pricing.discount).toLocaleString() : ''"></span>
           </div>
@@ -85,9 +92,8 @@
           </div>
         </div>
       </div>
-      <div x-show="loading" class="mt-5 h-16 animate-pulse rounded-xl bg-white/5"></div>
-      <div x-show="error" x-text="error" class="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300"></div>
-      <button type="submit" class="mt-6 w-full rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 py-3 font-semibold shadow-[0_0_30px_-10px_rgba(99,102,241,.7)] transition hover:-translate-y-0.5">Continue to checkout</button>
+      <div x-show="error" x-cloak x-text="error" class="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300"></div>
+      <button type="submit" class="mt-6 w-full rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 py-3 font-semibold shadow-[0_0_30px_-10px_rgba(99,102,241,.7)] transition hover:-translate-y-0.5">Continue to checkout</button>
     </form>
   </div>
 </section>

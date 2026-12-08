@@ -3,7 +3,7 @@
 {% block content %}
 <section class="py-10">
   <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
-    <div><p class="text-sm font-semibold text-violet-300">Administration</p><h1 class="mt-2 text-4xl font-extrabold">Bookings</h1></div>
+    <div><p class="text-sm font-semibold text-violet-300">Administration</p><h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Bookings</h1></div>
     <a href="/admin" class="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/5">Back to dashboard</a>
   </div>
   {% if message %}<div role="status" class="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-300">{{ message|replace('+', ' ') }}</div>{% endif %}
@@ -36,13 +36,13 @@
       <div class="mt-5 flex flex-wrap gap-3 border-t border-white/10 pt-4">
         {% if booking.booking_type == "conference_hall" and booking.status == "PENDING_APPROVAL" %}
         <form action="/admin/bookings/{{ booking.id }}/approve" method="post">
-          <button class="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold">Approve and simulate payment</button>
+          <button class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold">Approve and simulate payment</button>
         </form>
         {% endif %}
         {% if booking.status != "CANCELLED" %}
         <div x-data="{confirming: false}">
           <button type="button" @click="confirming = true" class="rounded-xl border border-rose-400/20 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-400/10">Cancel booking</button>
-          <div x-show="confirming" class="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="admin-cancel-{{ booking.id }}">
+          <div x-show="confirming" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="admin-cancel-{{ booking.id }}">
             <div class="glass w-full max-w-md p-6">
               <h2 id="admin-cancel-{{ booking.id }}" class="text-xl font-bold">Cancel {{ booking.code }}?</h2>
               <p class="mt-2 text-sm text-slate-400">Successful payments will be marked for refund and both parties will be notified.</p>
@@ -60,7 +60,7 @@
   </div>
   {% else %}
   <div class="glass grid min-h-64 place-items-center p-8 text-center">
-    <div><i data-lucide="calendar-x" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">No bookings to manage</h2><p class="mt-2 text-sm text-slate-400">New workspace bookings will appear here.</p></div>
+    <div><i data-lucide="calendar-x" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">No bookings to manage</h2><p class="mt-2 text-sm text-slate-400">New workspace bookings will appear here.</p><a href="/admin/workspaces" class="mt-5 inline-flex rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-violet-300 hover:bg-white/5">View workspaces</a></div>
   </div>
   {% endif %}
 </section>

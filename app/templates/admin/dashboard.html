@@ -5,7 +5,7 @@
   <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="text-sm font-semibold text-violet-300">Workspace overview</p>
-      <h1 class="mt-2 text-4xl font-extrabold">Admin dashboard</h1>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Admin dashboard</h1>
     </div>
     <nav class="flex flex-wrap gap-2 text-sm" aria-label="Admin pages">
       <a href="/admin/bookings" class="rounded-xl border border-white/10 px-4 py-2 hover:bg-white/5">Manage bookings</a>
@@ -31,15 +31,37 @@
   <div class="mt-6 grid gap-5 xl:grid-cols-2">
     <article class="glass p-5 sm:p-6">
       <div class="mb-5"><h2 class="font-bold">Bookings over the last 14 days</h2><p class="mt-1 text-xs text-slate-400">Daily booking volume</p></div>
-      <div class="h-72"><canvas id="bookings-chart" aria-label="Bookings over the last 14 days" role="img"></canvas></div>
+      <div class="relative h-72">
+        <div id="bookings-chart-loading" aria-hidden="true" class="space-y-4 pt-6">
+          <div class="h-36 animate-pulse rounded-xl bg-white/[0.03]"></div>
+          <div class="h-3 w-2/3 animate-pulse rounded bg-white/10"></div>
+        </div>
+        <p id="bookings-chart-empty" class="hidden grid h-full place-items-center text-center text-sm text-slate-400">No booking activity to chart yet.</p>
+        <canvas id="bookings-chart" class="hidden" aria-label="Bookings over the last 14 days" role="img"></canvas>
+      </div>
     </article>
     <article class="glass p-5 sm:p-6">
       <div class="mb-5"><h2 class="font-bold">Bookings by workspace type</h2><p class="mt-1 text-xs text-slate-400">All booking requests</p></div>
-      <div class="mx-auto h-72 max-w-sm"><canvas id="workspace-chart" aria-label="Bookings by workspace type" role="img"></canvas></div>
+      <div class="relative mx-auto h-72 max-w-sm">
+        <div id="workspace-chart-loading" aria-hidden="true" class="grid h-full place-items-center">
+          <div class="h-48 w-48 animate-pulse rounded-full border-[24px] border-white/[0.06]"></div>
+        </div>
+        <p id="workspace-chart-empty" class="hidden grid h-full place-items-center text-center text-sm text-slate-400">Workspace breakdown will appear after bookings.</p>
+        <canvas id="workspace-chart" class="hidden" aria-label="Bookings by workspace type" role="img"></canvas>
+      </div>
     </article>
     <article class="glass p-5 sm:p-6 xl:col-span-2">
       <div class="mb-5"><h2 class="font-bold">Revenue by plan and week</h2><p class="mt-1 text-xs text-slate-400">Successful payments across the latest four weeks</p></div>
-      <div class="h-72"><canvas id="revenue-chart" aria-label="Revenue by plan and week" role="img"></canvas></div>
+      <div class="relative h-72">
+        <div id="revenue-chart-loading" aria-hidden="true" class="flex h-full items-end gap-3 px-6 pb-8">
+          <div class="h-1/3 flex-1 animate-pulse rounded-t-lg bg-white/[0.06]"></div>
+          <div class="h-2/3 flex-1 animate-pulse rounded-t-lg bg-white/[0.08]"></div>
+          <div class="h-1/2 flex-1 animate-pulse rounded-t-lg bg-white/[0.06]"></div>
+          <div class="h-5/6 flex-1 animate-pulse rounded-t-lg bg-white/[0.08]"></div>
+        </div>
+        <p id="revenue-chart-empty" class="hidden grid h-full place-items-center text-center text-sm text-slate-400">No successful payments to chart yet.</p>
+        <canvas id="revenue-chart" class="hidden" aria-label="Revenue by plan and week" role="img"></canvas>
+      </div>
     </article>
   </div>
 
@@ -51,7 +73,10 @@
     <div class="overflow-x-auto">
       <table class="w-full min-w-[680px] text-left text-sm">
         <thead class="text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-6 py-3">Booking</th><th class="px-6 py-3">Member</th><th class="px-6 py-3">Workspace</th><th class="px-6 py-3">Status</th><th class="px-6 py-3 text-right">Total</th></tr></thead>
-        <tbody id="latest-bookings" class="divide-y divide-white/5"><tr><td colspan="5" class="px-6 py-8 text-center text-slate-400">Loading latest bookings...</td></tr></tbody>
+        <tbody id="latest-bookings" class="divide-y divide-white/5">
+          {% for i in range(3) %}<tr aria-hidden="true"><td colspan="5" class="px-6 py-3"><div class="h-4 animate-pulse rounded bg-white/[0.06]"></div></td></tr>{% endfor %}
+          <tr id="latest-bookings-loading"><td colspan="5" class="sr-only">Loading latest bookings...</td></tr>
+        </tbody>
       </table>
     </div>
   </article>
@@ -68,6 +93,14 @@
       scales: {
         x: {ticks: {color: '#94a3b8'}, grid: {color: 'rgba(255,255,255,.06)'}},
         y: {ticks: {color: '#94a3b8'}, grid: {color: 'rgba(255,255,255,.06)'}}
+      }
+    };
+    const showChartState = (id, hasData) => {
+      document.getElementById(id + '-loading').classList.add('hidden');
+      if (hasData) {
+        document.getElementById(id).classList.remove('hidden');
+      } else {
+        document.getElementById(id + '-empty').classList.remove('hidden');
       }
     };
 
@@ -90,8 +123,15 @@
           const row = document.createElement('tr');
           const cell = document.createElement('td');
           cell.colSpan = 5;
-          cell.className = 'px-6 py-8 text-center text-slate-400';
-          cell.textContent = 'No bookings yet.';
+          cell.className = 'px-6 py-8 text-center';
+          const message = document.createElement('p');
+          message.className = 'text-slate-400';
+          message.textContent = 'No bookings yet. New activity will appear here.';
+          const link = document.createElement('a');
+          link.href = '/admin/workspaces';
+          link.className = 'mt-2 inline-block text-sm font-semibold text-violet-300 hover:text-violet-200';
+          link.textContent = 'Review workspaces';
+          cell.append(message, link);
           row.append(cell);
           latest.append(row);
         } else {
@@ -107,7 +147,14 @@
           });
         }
 
-        new Chart(document.getElementById('bookings-chart'), {
+        const hasBookings = data.bookings_last_14_days.values.some(value => value > 0);
+        const hasWorkspaceTypes = data.bookings_by_type.values.some(value => value > 0);
+        const hasRevenue = data.revenue_by_plan.datasets.some(dataset => dataset.data.some(value => value > 0));
+        showChartState('bookings-chart', hasBookings);
+        showChartState('workspace-chart', hasWorkspaceTypes);
+        showChartState('revenue-chart', hasRevenue);
+
+        if (hasBookings) new Chart(document.getElementById('bookings-chart'), {
           type: 'line',
           data: {
             labels: data.bookings_last_14_days.labels,
@@ -115,12 +162,12 @@
           },
           options: chartOptions
         });
-        new Chart(document.getElementById('workspace-chart'), {
+        if (hasWorkspaceTypes) new Chart(document.getElementById('workspace-chart'), {
           type: 'doughnut',
           data: {labels: data.bookings_by_type.labels, datasets: [{data: data.bookings_by_type.values, backgroundColor: colors, borderColor: '#0b0b14', borderWidth: 3}]},
           options: {...chartOptions, scales: {}}
         });
-        new Chart(document.getElementById('revenue-chart'), {
+        if (hasRevenue) new Chart(document.getElementById('revenue-chart'), {
           type: 'bar',
           data: {labels: data.revenue_by_plan.labels, datasets: data.revenue_by_plan.datasets.map((dataset, index) => ({...dataset, backgroundColor: colors[index % colors.length], borderRadius: 6}))},
           options: chartOptions
@@ -129,6 +176,12 @@
       .catch(error => {
         errorBox.textContent = error.message;
         errorBox.classList.remove('hidden');
+        ['bookings-chart', 'workspace-chart', 'revenue-chart'].forEach(id => {
+          document.getElementById(id + '-loading').classList.add('hidden');
+          const empty = document.getElementById(id + '-empty');
+          empty.textContent = 'Chart data could not be loaded.';
+          empty.classList.remove('hidden');
+        });
         document.querySelectorAll('[id^="stat-"]').forEach(node => {
           node.textContent = 'Unavailable';
           node.classList.remove('animate-pulse', 'bg-white/10');

@@ -2,17 +2,17 @@
 {% block title %}Login - WorkSpace{% endblock %}
 {% block content %}
 <section class="grid min-h-[72vh] place-items-center py-12">
-  <form action="/login" method="post" class="glass w-full max-w-md p-7">
+  <form action="/login" method="post" class="glass w-full max-w-md p-6 sm:p-8">
     <h1 class="text-3xl font-bold">Welcome back</h1>
     <p class="mt-2 text-sm text-slate-400">Sign in to manage your workspaces.</p>
-    {% if request.query_params.get("error") %}<div class="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{{ request.query_params.get("error") }}</div>{% endif %}
+    {% if request.query_params.get("error") %}<div role="alert" class="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{{ request.query_params.get("error") }}</div>{% endif %}
     <label class="mt-6 block text-sm font-medium">Email
       <input name="email" type="email" required class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-violet-400">
     </label>
     <label class="mt-4 block text-sm font-medium">Password
       <input name="password" type="password" required class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 outline-none focus:border-violet-400">
     </label>
-    <button class="mt-6 w-full rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 py-3 font-semibold">Login</button>
+    <button class="mt-6 w-full rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 py-3 font-semibold">Login</button>
     <p class="mt-5 text-center text-sm text-slate-400">New here? <a href="/register" class="text-violet-300">Create an account</a></p>
   </form>
 </section>

@@ -5,9 +5,9 @@
   <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="text-sm font-semibold text-violet-300">Your workspace schedule</p>
-      <h1 class="mt-2 text-4xl font-extrabold">My bookings</h1>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">My bookings</h1>
     </div>
-    <a href="/explore" class="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold">Explore workspaces</a>
+    <a href="/explore" class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold">Explore workspaces</a>
   </div>
 
   {% if cancelled %}
@@ -42,7 +42,7 @@
         {% if booking.status != "CANCELLED" %}
         <div x-data="{confirming: false}">
           <button type="button" @click="confirming = true" class="rounded-xl border border-rose-400/20 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-400/10">Cancel booking</button>
-          <div x-show="confirming" class="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title-{{ booking.id }}">
+          <div x-show="confirming" x-cloak class="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-title-{{ booking.id }}">
             <div class="glass w-full max-w-md p-6">
               <h2 id="cancel-title-{{ booking.id }}" class="text-xl font-bold">Cancel this booking?</h2>
               <p class="mt-2 text-sm text-slate-400">If payment succeeded, the amount will be marked for refund. Pending and failed payments are not refunded.</p>
@@ -64,7 +64,7 @@
       <i data-lucide="calendar-days" class="mx-auto h-10 w-10 text-slate-500"></i>
       <h2 class="mt-4 text-xl font-bold">No bookings yet</h2>
       <p class="mt-2 text-sm text-slate-400">Your confirmed and upcoming workspace bookings will appear here.</p>
-      <a href="/explore" class="mt-5 inline-flex rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold">Find a workspace</a>
+      <a href="/explore" class="mt-5 inline-flex rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold">Find a workspace</a>
     </div>
   </div>
   {% endif %}

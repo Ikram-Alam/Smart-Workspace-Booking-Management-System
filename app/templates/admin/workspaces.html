@@ -2,7 +2,7 @@
 {% block title %}Workspace Tree - WorkSpace{% endblock %}
 {% block content %}
 {% macro render_component(component, level=0) %}
-<div class="rounded-xl {% if level == 0 %}bg-white/[0.03] p-4{% else %}mt-2 p-3{% endif %} border border-white/10" style="margin-left: {{ level * 20 }}px">
+<div class="rounded-xl {% if level == 0 %}bg-white/[0.03] p-3 sm:p-4{% else %}mt-2 p-2.5 sm:p-3{% endif %} border border-white/10" style="margin-left: {{ level * 12 }}px">
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3">
       {% if component.children is defined %}
@@ -16,9 +16,9 @@
       </div>
     </div>
     {% if component.children is defined %}
-      <div class="text-right text-xs text-slate-400">
+      <div class="flex flex-wrap gap-2 text-xs text-slate-400">
         <span class="rounded-full border border-white/10 px-3 py-1">{{ component.count_units() }} units</span>
-        <span class="ml-2 rounded-full border border-white/10 px-3 py-1">{{ component.total_capacity() }} capacity</span>
+        <span class="rounded-full border border-white/10 px-3 py-1">{{ component.total_capacity() }} capacity</span>
       </div>
     {% else %}
       <span class="font-mono text-sm">PKR {{ "{:,.0f}".format(component.node.price) }} / {{ component.node.price_unit }}</span>
@@ -34,13 +34,13 @@
 </div>
 {% endmacro %}
 <section class="py-10">
-  <div class="mb-8 flex items-end justify-between">
-    <div><p class="text-sm font-semibold text-violet-300">Composite workspace tree</p><h1 class="mt-2 text-4xl font-bold">Workspaces</h1></div>
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div><p class="text-sm font-semibold text-violet-300">Composite workspace tree</p><h1 class="mt-2 text-3xl font-bold sm:text-4xl">Workspaces</h1></div>
   </div>
   {% if tree %}
     {{ render_component(tree) }}
   {% else %}
-  <div class="glass grid min-h-64 place-items-center text-center"><div><i data-lucide="building-2" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">No workspace tree</h2></div></div>
+  <div class="glass grid min-h-64 place-items-center p-6 text-center"><div><i data-lucide="building-2" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">No workspace tree</h2><p class="mt-2 text-sm text-slate-400">Add spaces to start organizing your workspace.</p><a href="/admin" class="mt-5 inline-flex rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-violet-300 hover:bg-white/5">Back to dashboard</a></div></div>
   {% endif %}
 </section>
 {% endblock %}

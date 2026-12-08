@@ -16,6 +16,12 @@ body {
 .page-enter { animation: page-enter .3s ease-out both; }
 @keyframes page-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
 :focus-visible { outline: 2px solid #a78bfa; outline-offset: 3px; }
+[x-cloak] { display: none !important; }
+.text-slate-500 { color: #94a3b8 !important; }
+.nav-summary::-webkit-details-marker { display: none; }
+.nav-summary::marker { content: ""; }
+a[href], button:not([disabled]) { -webkit-tap-highlight-color: transparent; }
+button:active:not([disabled]), a[href]:active { transform: scale(.98); }
 .glass {
   background: rgba(255,255,255,.05);
   backdrop-filter: blur(16px);

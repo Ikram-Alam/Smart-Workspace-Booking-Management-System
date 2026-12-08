@@ -5,7 +5,7 @@
   <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
     <div>
       <p class="text-sm font-semibold text-violet-300">Updates</p>
-      <h1 class="mt-2 text-4xl font-extrabold">Notifications</h1>
+      <h1 class="mt-2 text-3xl font-extrabold sm:text-4xl">Notifications</h1>
       <p class="mt-2 text-sm text-slate-400">Booking and payment updates for your account.</p>
     </div>
     {% if unread_notification_count %}
@@ -25,7 +25,7 @@
       </span>
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-start justify-between gap-2">
-          <p class="{% if not item.is_read %}font-semibold text-slate-100{% else %}text-slate-300{% endif %}">{{ item.message }}</p>
+          <p class="break-words {% if not item.is_read %}font-semibold text-slate-100{% else %}text-slate-300{% endif %}">{{ item.message }}</p>
           {% if not item.is_read %}<span class="mt-1 h-2 w-2 shrink-0 rounded-full bg-violet-400" aria-label="Unread"></span>{% endif %}
         </div>
         <p class="mt-2 text-xs text-slate-500">{{ item.created_at.strftime("%b %d, %Y - %H:%M") }}</p>
@@ -37,8 +37,8 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="glass grid min-h-64 place-items-center p-8 text-center">
-    <div><i data-lucide="bell-off" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">You're all caught up</h2><p class="mt-2 text-sm text-slate-400">Booking updates will show here.</p></div>
+  <div class="glass grid min-h-64 place-items-center p-6 text-center sm:p-8">
+    <div><i data-lucide="bell-off" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">You're all caught up</h2><p class="mt-2 text-sm text-slate-400">Booking updates will show here.</p><a href="/explore" class="mt-5 inline-flex rounded-xl border border-white/10 px-4 py-2 text-sm font-semibold text-violet-300 hover:bg-white/5">Explore workspaces</a></div>
   </div>
   {% endif %}
 </section>

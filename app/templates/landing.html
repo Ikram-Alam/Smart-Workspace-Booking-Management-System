@@ -1,31 +1,124 @@
 {% extends "base.html" %}
 {% block title %}WorkSpace - Book smarter{% endblock %}
 {% block content %}
-<section class="grid min-h-[70vh] items-center gap-10 py-16 lg:grid-cols-[1.15fr_.85fr]">
+<section class="grid items-center gap-10 py-12 sm:py-16 lg:min-h-[70vh] lg:grid-cols-[1.15fr_.85fr]">
   <div>
     <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-indigo-400/20 bg-indigo-400/10 px-3 py-1 text-sm text-indigo-200">
       <i data-lucide="sparkles" class="h-4 w-4"></i> Smart booking for modern teams
     </div>
-    <h1 class="max-w-3xl text-5xl font-extrabold leading-tight sm:text-6xl">
+    <h1 class="max-w-3xl text-4xl font-extrabold leading-tight sm:text-6xl">
       Book your perfect <span class="gradient-text">workspace</span> in seconds
     </h1>
     <p class="mt-6 max-w-xl text-lg leading-8 text-slate-400">Find a desk, meeting room, private office, or conference hall and manage every booking from one beautiful place.</p>
     <div class="mt-8 flex flex-wrap gap-3">
-      <a href="/register" class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-6 py-3 font-semibold shadow-[0_0_40px_-10px_rgba(99,102,241,.8)]">Start booking</a>
-      <a href="/login" class="rounded-xl border border-white/10 bg-white/5 px-6 py-3 font-semibold">View my workspace</a>
+      <a href="/register" class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold shadow-[0_0_40px_-10px_rgba(99,102,241,.8)] sm:px-6 sm:text-base">Start booking</a>
+      <a href="/login" class="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold sm:px-6 sm:text-base">View my workspace</a>
     </div>
   </div>
-  <div class="relative hidden min-h-[420px] lg:block">
-    <div class="glass float absolute right-0 top-8 w-80 p-5">
+  <div class="relative mx-auto w-full max-w-sm lg:min-h-[420px]">
+    <div class="glass float relative mx-auto w-full p-5 lg:absolute lg:right-0 lg:top-8 lg:w-80">
       <div class="mb-6 flex items-center justify-between"><div><p class="text-xs text-slate-400">Selected workspace</p><p class="mt-1 font-bold">Meeting Room A</p></div><span class="h-10 w-10 rounded-xl bg-indigo-400/15 p-2 text-indigo-300"><i data-lucide="presentation" class="h-6 w-6"></i></span></div>
-      <div class="rounded-xl bg-black/20 p-4"><p class="text-xs text-slate-400">10:00 - 12:00</p><div class="mt-3 h-2 rounded-full bg-gradient-to-r from-indigo-500 to-fuchsia-500"></div></div>
-      <div class="mt-4 flex items-end justify-between"><span class="text-sm text-slate-400">Total</span><span class="font-mono text-2xl font-bold">PKR 4,530</span></div>
+      <div class="rounded-xl bg-black/20 p-4"><p class="text-xs text-slate-400">10:00 - 12:00 · no add-ons</p><div class="mt-3 h-2 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500"></div></div>
+      <div class="mt-4 flex items-end justify-between"><span class="text-sm text-slate-400">Estimate</span><span class="font-mono text-2xl font-bold">PKR 4,000</span></div>
+    </div>
+    <div class="absolute -bottom-4 -left-2 hidden rounded-xl border border-emerald-400/20 bg-slate-950/90 px-4 py-3 shadow-xl sm:block lg:bottom-8 lg:left-0">
+      <p class="text-xs text-slate-400">Booking status</p><p class="mt-1 flex items-center gap-2 text-sm font-semibold text-emerald-300"><span class="h-2 w-2 rounded-full bg-emerald-400"></span>Ready when you are</p>
     </div>
   </div>
 </section>
-<section class="grid gap-4 pb-16 sm:grid-cols-3">
-  {% for title, text, icon in [('40+ workspaces','Across every floor','building-2'), ('Instant booking','Simple and transparent','zap'), ('Flexible plans','Save with membership','badge-percent')] %}
-  <div class="glass p-6"><i data-lucide="{{ icon }}" class="mb-4 h-7 w-7 text-violet-400"></i><h2 class="font-bold">{{ title }}</h2><p class="mt-2 text-sm text-slate-400">{{ text }}</p></div>
+<section class="grid gap-3 pb-16 sm:grid-cols-3">
+  {% for title, text, icon in [('Four space types','Find a setup that fits','layout-grid'), ('Live price preview','See your estimate before checkout','badge-dollar-sign'), ('Clear availability','Choose from available time slots','clock-3')] %}
+  <div class="glass flex items-center gap-4 p-5 sm:p-6"><span class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-violet-400/10 text-violet-300"><i data-lucide="{{ icon }}" class="h-5 w-5"></i></span><div><h2 class="font-bold">{{ title }}</h2><p class="mt-1 text-sm text-slate-400">{{ text }}</p></div></div>
   {% endfor %}
 </section>
+
+<section class="pb-16">
+  <div class="mb-6 max-w-2xl">
+    <p class="text-sm font-semibold text-violet-300">Built for better workdays</p>
+    <h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">Everything you need to get in flow</h2>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {% for title, text, icon in [
+      ('Find the right space','Browse desks, rooms, offices, and event spaces.','search'),
+      ('See the full price','Get a live estimate with add-ons and member discounts.','badge-dollar-sign'),
+      ('Book with confidence','Check availability before you reserve your time.','calendar-check'),
+      ('Manage it all in one place','View invoices, bookings, and payment updates.','layout-dashboard'),
+      ('Choose a plan that fits','Get member savings with flexible plans.','badge-percent'),
+      ('Stay in the loop','Receive booking and payment notifications.','bell-ring')
+    ] %}
+    <article class="glass p-5 transition hover:-translate-y-1 sm:p-6">
+      <span class="grid h-11 w-11 place-items-center rounded-xl bg-indigo-400/10 text-indigo-300"><i data-lucide="{{ icon }}" class="h-5 w-5"></i></span>
+      <h3 class="mt-4 font-bold">{{ title }}</h3>
+      <p class="mt-2 text-sm leading-6 text-slate-400">{{ text }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="pb-16">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div><p class="text-sm font-semibold text-violet-300">Explore your options</p><h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">Space for every kind of work</h2></div>
+    <a href="/explore" class="inline-flex items-center gap-2 text-sm font-semibold text-violet-300 hover:text-violet-200">Explore workspaces <i data-lucide="arrow-up-right" class="h-4 w-4"></i></a>
+  </div>
+  <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    {% for title, description, icon, gradient in [
+      ('Focus desks','A dedicated spot to get things done.','monitor','from-indigo-500/25 to-blue-500/5'),
+      ('Meeting rooms','Bring the team together.','presentation','from-violet-500/25 to-fuchsia-500/5'),
+      ('Private offices','A little more room for deep work.','door-open','from-fuchsia-500/25 to-rose-500/5'),
+      ('Conference halls','Make space for your next big event.','users','from-cyan-500/20 to-indigo-500/5')
+    ] %}
+    <a href="/explore" class="workspace-card glass overflow-hidden">
+      <div class="grid h-36 place-items-center bg-gradient-to-br {{ gradient }}"><i data-lucide="{{ icon }}" class="h-12 w-12 text-violet-200"></i></div>
+      <div class="p-5"><h3 class="font-bold">{{ title }}</h3><p class="mt-2 text-sm text-slate-400">{{ description }}</p></div>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="pb-16">
+  <div class="mx-auto mb-6 max-w-2xl text-center">
+    <p class="text-sm font-semibold text-violet-300">Membership</p>
+    <h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">Plans for the way you work</h2>
+    <p class="mt-3 text-sm text-slate-400">Start simple, or save more as your workspace needs grow.</p>
+  </div>
+  <div class="grid items-stretch gap-4 md:grid-cols-3">
+    <article class="glass flex flex-col p-5 sm:p-6">
+      <p class="text-sm font-semibold text-slate-400">Basic</p>
+      <h3 class="mt-2 text-xl font-bold">A simple way to start</h3>
+      <p class="mt-3 flex-1 text-sm leading-6 text-slate-400">Book the spaces you need at standard rates.</p>
+      <a href="/register" class="mt-6 rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold hover:bg-white/5">Get started</a>
+    </article>
+    <article class="glass relative flex flex-col border-violet-400/40 p-5 shadow-[0_0_40px_-18px_rgba(139,92,246,.7)] sm:p-6">
+      <span class="absolute right-4 top-4 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Popular</span>
+      <p class="text-sm font-semibold text-violet-300">Premium</p>
+      <h3 class="mt-2 pr-20 text-xl font-bold">More savings, more focus</h3>
+      <p class="mt-3 flex-1 text-sm leading-6 text-slate-400">Get member discounts on workspace bookings.</p>
+      <a href="/register" class="mt-6 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-3 text-center text-sm font-semibold shadow-[0_0_30px_-12px_rgba(99,102,241,.8)]">Create your account</a>
+    </article>
+    <article class="glass flex flex-col p-5 sm:p-6">
+      <p class="text-sm font-semibold text-slate-400">Business</p>
+      <h3 class="mt-2 text-xl font-bold">Room for your team</h3>
+      <p class="mt-3 flex-1 text-sm leading-6 text-slate-400">Flexible options for frequent workspace use.</p>
+      <a href="/register" class="mt-6 rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold hover:bg-white/5">Get started</a>
+    </article>
+  </div>
+</section>
+
+<section class="glass relative mb-12 overflow-hidden p-6 sm:p-8 lg:p-10">
+  <div class="absolute -right-20 -top-20 h-56 w-56 rounded-full bg-fuchsia-500/10 blur-3xl"></div>
+  <div class="relative grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
+    <div>
+      <p class="text-sm font-semibold text-violet-300">Flexible membership</p>
+      <h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">A better rate for the way you work</h2>
+      <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-400">Compare Basic, Premium, and Business memberships to find the right fit. Member discounts are shown in your live booking estimate.</p>
+    </div>
+    <a href="/register" class="inline-flex w-fit items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold shadow-[0_0_35px_-12px_rgba(99,102,241,.7)]">Find your plan <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+  </div>
+</section>
+
+<footer class="flex flex-col gap-3 border-t border-white/10 py-8 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+  <a href="/" class="font-bold text-slate-300">WorkSpace</a>
+  <p>Find your focus. Make room for great work.</p>
+  <a href="/login" class="text-violet-300 hover:text-violet-200">Sign in</a>
+</footer>
 {% endblock %}
