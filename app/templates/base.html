@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}WorkSpace{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: { extend: { fontFamily: { sans: ["Plus Jakarta Sans", "sans-serif"] } } }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/public/css/custom.css">
+</head>
+<body class="font-sans text-slate-100" x-data="{dark: true}">
+  <div class="fixed inset-0 -z-10 pointer-events-none"></div>
+  <nav class="mx-auto max-w-7xl px-4 sm:px-6 pt-5">
+    <div class="glass flex items-center justify-between px-5 py-3">
+      <a href="/" class="flex items-center gap-2 font-extrabold text-xl">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-indigo-500 to-fuchsia-500"><i data-lucide="building-2" class="h-5 w-5"></i></span>
+        <span class="gradient-text">WorkSpace</span>
+      </a>
+      <div class="flex items-center gap-3">
+        {% if current_user %}
+          <span class="hidden text-sm text-slate-400 sm:block">{{ current_user.name }}</span>
+          {% if current_user.role == "admin" %}<span class="rounded-full border border-fuchsia-400/30 bg-fuchsia-400/10 px-3 py-1 text-xs text-fuchsia-300">Admin</span>{% endif %}
+          <form action="/logout" method="post"><button class="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Logout</button></form>
+        {% else %}
+          <a href="/login" class="rounded-xl px-4 py-2 text-sm hover:bg-white/10">Login</a>
+          <a href="/register" class="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold shadow-[0_0_30px_-8px_rgba(99,102,241,.8)]">Get started</a>
+        {% endif %}
+      </div>
+    </div>
+  </nav>
+  <main class="mx-auto max-w-7xl px-4 sm:px-6">
+    {% block content %}{% endblock %}
+  </main>
+  <script>lucide.createIcons();</script>
+</body>
+</html>
