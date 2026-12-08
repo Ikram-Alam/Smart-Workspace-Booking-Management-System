@@ -184,20 +184,16 @@ Full code skeletons are in `patterns.md`. **Do not simplify the patterns into "j
 
 ## 7. Vercel deployment (important)
 
-`api/index.py`
-```python
-from app.main import app  # Vercel detects the ASGI `app`
-```
-
 `vercel.json`
 ```json
 {
-  "rewrites": [{ "source": "/(.*)", "destination": "/api/index" }],
   "functions": {
-    "api/index.py": { "includeFiles": "app/templates/**" }
+    "app/main.py": { "includeFiles": "app/templates/**" }
   }
 }
 ```
+
+Vercel detects the FastAPI app in `app/main.py` and routes requests to it. Do not add a catch-all rewrite to `/api/index`; Vercel passes the rewritten path to FastAPI, which then cannot match routes such as `/`.
 
 `requirements.txt` (pin loosely)
 ```
