@@ -217,7 +217,7 @@ Rules for Vercel:
 1. **Never rely on local files or SQLite in production.** Use `DATABASE_URL` pointing to Neon (free tier).
 2. Create tables with `Base.metadata.create_all()` on startup and run `seed.py` once (e.g. a protected `/admin/seed` endpoint or run locally against the Neon URL).
 3. Use `NullPool` for the SQLAlchemy engine in serverless: `create_engine(url, poolclass=NullPool)`.
-4. Static files go in `public/` (Vercel serves them at `/css/custom.css`). Everything else (Tailwind, Alpine, Chart.js, fonts) comes from CDNs.
+4. Static files go in `public/` (Vercel serves them at `/css/custom.css`); do not mount `public/` with FastAPI. Everything else (Tailwind, Alpine, Chart.js, fonts) comes from CDNs.
 5. Environment variables in Vercel dashboard: `DATABASE_URL`, `SECRET_KEY`.
 6. The Observer's `EventBus` lives in memory per request, which is fine because every notification is persisted to the `notifications` table.
 7. The Vercel Python/FastAPI setup changes over time; if the build fails, check the current Vercel docs for FastAPI before changing the code structure.
