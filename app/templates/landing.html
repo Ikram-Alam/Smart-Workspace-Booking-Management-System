@@ -11,8 +11,8 @@
     </h1>
     <p class="mt-6 max-w-xl text-lg leading-8 text-slate-400">Find a desk, meeting room, private office, or conference hall and manage every booking from one beautiful place.</p>
     <div class="mt-8 flex flex-wrap gap-3">
-      <a href="/register" class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold shadow-[0_0_40px_-10px_rgba(99,102,241,.8)] sm:px-6 sm:text-base">Start booking</a>
-      <a href="/login" class="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold sm:px-6 sm:text-base">View my workspace</a>
+      <a href="{{ '/explore' if current_user else '/register' }}" class="rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold shadow-[0_0_40px_-10px_rgba(99,102,241,.8)] sm:px-6 sm:text-base">Start booking</a>
+      <a href="{{ '/my-bookings' if current_user else '/login' }}" class="rounded-xl border border-white/10 bg-white/5 px-5 py-3 text-sm font-semibold sm:px-6 sm:text-base">{% if current_user %}My bookings{% else %}View my workspace{% endif %}</a>
     </div>
   </div>
   <div class="relative mx-auto w-full max-w-sm lg:min-h-[420px]">
@@ -61,14 +61,18 @@
     <a href="/explore" class="inline-flex items-center gap-2 text-sm font-semibold text-violet-300 hover:text-violet-200">Explore workspaces <i data-lucide="arrow-up-right" class="h-4 w-4"></i></a>
   </div>
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    {% for title, description, icon, gradient in [
-      ('Focus desks','A dedicated spot to get things done.','monitor','from-indigo-500/25 to-blue-500/5'),
-      ('Meeting rooms','Bring the team together.','presentation','from-violet-500/25 to-fuchsia-500/5'),
-      ('Private offices','A little more room for deep work.','door-open','from-fuchsia-500/25 to-rose-500/5'),
-      ('Conference halls','Make space for your next big event.','users','from-cyan-500/20 to-indigo-500/5')
+    {% for title, description, icon, gradient, image in [
+      ('Focus desks','A dedicated spot to get things done.','monitor','from-indigo-500/25 to-blue-500/5','https://images.unsplash.com/photo-1517502884422-41eaead166d4?auto=format&fit=crop&w=900&q=80'),
+      ('Meeting rooms','Bring the team together.','presentation','from-violet-500/25 to-fuchsia-500/5','https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=80'),
+      ('Private offices','A little more room for deep work.','door-open','from-fuchsia-500/25 to-rose-500/5','https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80'),
+      ('Conference halls','Make space for your next big event.','users','from-cyan-500/20 to-indigo-500/5','https://images.unsplash.com/photo-1505373877841-8d25f7d46678?auto=format&fit=crop&w=900&q=80')
     ] %}
-    <a href="/explore" class="workspace-card glass overflow-hidden">
-      <div class="grid h-36 place-items-center bg-gradient-to-br {{ gradient }}"><i data-lucide="{{ icon }}" class="h-12 w-12 text-violet-200"></i></div>
+    <a href="/explore" class="workspace-card glass group overflow-hidden">
+      <div class="relative h-36 overflow-hidden bg-gradient-to-br {{ gradient }}">
+        <img src="{{ image }}" alt="{{ title }} workspace" loading="lazy" decoding="async" x-on:error="$el.style.display = 'none'" class="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0b0b14]/65 to-transparent"></div>
+        <span class="absolute bottom-3 right-3 grid h-10 w-10 place-items-center rounded-xl border border-white/20 bg-[#0b0b14]/60 text-white backdrop-blur-sm"><i data-lucide="{{ icon }}" class="h-5 w-5"></i></span>
+      </div>
       <div class="p-5"><h3 class="font-bold">{{ title }}</h3><p class="mt-2 text-sm text-slate-400">{{ description }}</p></div>
     </a>
     {% endfor %}
@@ -86,20 +90,20 @@
       <p class="text-sm font-semibold text-slate-400">Basic</p>
       <h3 class="mt-2 text-xl font-bold">A simple way to start</h3>
       <p class="mt-3 flex-1 text-sm leading-6 text-slate-400">Book the spaces you need at standard rates.</p>
-      <a href="/register" class="mt-6 rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold hover:bg-white/5">Get started</a>
+      <a href="{{ '/membership' if current_user else '/register' }}" class="mt-6 rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold hover:bg-white/5">{% if current_user %}View plans{% else %}Get started{% endif %}</a>
     </article>
     <article class="glass relative flex flex-col border-violet-400/40 p-5 shadow-[0_0_40px_-18px_rgba(139,92,246,.7)] sm:p-6">
       <span class="absolute right-4 top-4 rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white">Popular</span>
       <p class="text-sm font-semibold text-violet-300">Premium</p>
       <h3 class="mt-2 pr-20 text-xl font-bold">More savings, more focus</h3>
       <p class="mt-3 flex-1 text-sm leading-6 text-slate-400">Get member discounts on workspace bookings.</p>
-      <a href="/register" class="mt-6 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-3 text-center text-sm font-semibold shadow-[0_0_30px_-12px_rgba(99,102,241,.8)]">Create your account</a>
+      <a href="{{ '/membership' if current_user else '/register' }}" class="mt-6 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-4 py-3 text-center text-sm font-semibold shadow-[0_0_30px_-12px_rgba(99,102,241,.8)]">{% if current_user %}View plans{% else %}Create your account{% endif %}</a>
     </article>
     <article class="glass flex flex-col p-5 sm:p-6">
       <p class="text-sm font-semibold text-slate-400">Business</p>
       <h3 class="mt-2 text-xl font-bold">Room for your team</h3>
       <p class="mt-3 flex-1 text-sm leading-6 text-slate-400">Flexible options for frequent workspace use.</p>
-      <a href="/register" class="mt-6 rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold hover:bg-white/5">Get started</a>
+      <a href="{{ '/membership' if current_user else '/register' }}" class="mt-6 rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold hover:bg-white/5">{% if current_user %}View plans{% else %}Get started{% endif %}</a>
     </article>
   </div>
 </section>
@@ -112,7 +116,7 @@
       <h2 class="mt-2 text-3xl font-extrabold sm:text-4xl">A better rate for the way you work</h2>
       <p class="mt-3 max-w-2xl text-sm leading-6 text-slate-400">Compare Basic, Premium, and Business memberships to find the right fit. Member discounts are shown in your live booking estimate.</p>
     </div>
-    <a href="/register" class="inline-flex w-fit items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold shadow-[0_0_35px_-12px_rgba(99,102,241,.7)]">Find your plan <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
+    <a href="{{ '/membership' if current_user else '/register' }}" class="inline-flex w-fit items-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 px-5 py-3 text-sm font-semibold shadow-[0_0_35px_-12px_rgba(99,102,241,.7)]">{% if current_user %}Manage membership{% else %}Find your plan{% endif %} <i data-lucide="arrow-right" class="h-4 w-4"></i></a>
   </div>
 </section>
 
