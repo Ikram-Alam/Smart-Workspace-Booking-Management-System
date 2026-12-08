@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Manage plans - WorkSpace{% endblock %}
+{% block content %}
+<section class="py-10">
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div><p class="text-sm font-semibold text-violet-300">Administration</p><h1 class="mt-2 text-4xl font-extrabold">Membership plans</h1></div>
+    <a href="/admin" class="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/5">Back to dashboard</a>
+  </div>
+  {% if message %}<div role="status" class="mb-5 rounded-xl border border-emerald-400/20 bg-emerald-400/10 px-4 py-3 text-sm text-emerald-300">Plan {{ message }} successfully.</div>{% endif %}
+  {% if error %}<div role="alert" class="mb-5 rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300">{{ error|replace('+', ' ') }}</div>{% endif %}
+
+  <article class="glass mb-6 p-5 sm:p-6">
+    <h2 class="text-xl font-bold">Create a plan</h2>
+    <form action="/admin/plans" method="post" class="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <label class="text-sm text-slate-300">Plan name<input name="name" required maxlength="50" class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400"></label>
+      <label class="text-sm text-slate-300">Monthly price (PKR)<input name="monthly_price" type="number" min="0" step="1" required class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400"></label>
+      <label class="text-sm text-slate-300">Discount (%)<input name="discount_percent" type="number" min="0" max="100" step="0.1" required class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400"></label>
+      <label class="text-sm text-slate-300">Pricing strategy<select name="strategy_key" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400">{% for key in strategy_keys %}<option value="{{ key }}">{{ key|title }}</option>{% endfor %}</select></label>
+      <div class="flex items-end"><button class="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2.5 text-sm font-semibold">Add plan</button></div>
+    </form>
+  </article>
+
+  {% if plans %}
+  <div class="grid gap-4 xl:grid-cols-2">
+    {% for plan in plans %}
+    <article class="glass p-5 sm:p-6">
+      <div class="mb-4 flex items-center justify-between gap-3">
+        <div><h2 class="text-xl font-bold">{{ plan.name }}</h2><p class="mt-1 text-xs text-slate-400">{{ user_counts.get(plan.id, 0) }} assigned member(s)</p></div>
+        <span class="rounded-full bg-violet-400/10 px-3 py-1 text-xs text-violet-200">{{ plan.strategy_key|title }} strategy</span>
+      </div>
+      <form action="/admin/plans/{{ plan.id }}" method="post" class="grid gap-4 sm:grid-cols-2">
+        <label class="text-sm text-slate-300">Plan name<input name="name" value="{{ plan.name }}" required maxlength="50" class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400"></label>
+        <label class="text-sm text-slate-300">Monthly price (PKR)<input name="monthly_price" value="{{ plan.monthly_price }}" type="number" min="0" step="1" required class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400"></label>
+        <label class="text-sm text-slate-300">Discount (%)<input name="discount_percent" value="{{ plan.discount_percent }}" type="number" min="0" max="100" step="0.1" required class="mt-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400"></label>
+        <label class="text-sm text-slate-300">Pricing strategy<select name="strategy_key" class="mt-2 w-full rounded-xl border border-white/10 bg-slate-900 px-3 py-2.5 text-slate-100 outline-none focus:border-violet-400">{% for key in strategy_keys %}<option value="{{ key }}" {% if plan.strategy_key == key %}selected{% endif %}>{{ key|title }}</option>{% endfor %}</select></label>
+        <div class="flex flex-wrap gap-3 sm:col-span-2">
+          <button class="rounded-xl bg-gradient-to-r from-indigo-500 to-fuchsia-500 px-4 py-2 text-sm font-semibold">Save changes</button>
+        </div>
+      </form>
+      <div class="mt-4">
+        {% if user_counts.get(plan.id, 0) %}
+        <button type="button" disabled title="Move members to another plan before deleting this plan" class="rounded-xl border border-white/10 px-4 py-2 text-sm text-slate-500">In use</button>
+        {% else %}
+        <form action="/admin/plans/{{ plan.id }}/delete" method="post" onsubmit="return confirmPlanDelete(event)">
+          <button class="rounded-xl border border-rose-400/20 px-4 py-2 text-sm font-semibold text-rose-300 hover:bg-rose-400/10">Delete plan</button>
+        </form>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="glass grid min-h-56 place-items-center p-8 text-center"><div><i data-lucide="badge-percent" class="mx-auto h-10 w-10 text-slate-500"></i><h2 class="mt-4 text-xl font-bold">No membership plans</h2></div></div>
+  {% endif %}
+</section>
+<script>
+  function confirmPlanDelete(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const modal = document.getElementById('plan-delete-modal');
+    modal.showModal();
+    modal.querySelector('[data-confirm]').onclick = () => {
+      modal.close();
+      form.submit();
+    };
+  }
+</script>
+<dialog id="plan-delete-modal" class="glass w-full max-w-md p-6 text-slate-100 backdrop:bg-black/70">
+  <h2 class="text-xl font-bold">Delete this plan?</h2>
+  <p class="mt-2 text-sm text-slate-400">This cannot be undone. Plans assigned to members are protected.</p>
+  <div class="mt-6 flex justify-end gap-3">
+    <button type="button" onclick="document.getElementById('plan-delete-modal').close()" class="rounded-xl border border-white/10 px-4 py-2 text-sm">Keep plan</button>
+    <button type="button" data-confirm class="rounded-xl bg-rose-500 px-4 py-2 text-sm font-semibold">Delete plan</button>
+  </div>
+</dialog>
+{% endblock %}

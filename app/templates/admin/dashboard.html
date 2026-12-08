@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Admin dashboard - WorkSpace{% endblock %}
+{% block content %}
+<section class="py-10">
+  <div class="mb-8 flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold text-violet-300">Workspace overview</p>
+      <h1 class="mt-2 text-4xl font-extrabold">Admin dashboard</h1>
+    </div>
+    <nav class="flex flex-wrap gap-2 text-sm" aria-label="Admin pages">
+      <a href="/admin/bookings" class="rounded-xl border border-white/10 px-4 py-2 hover:bg-white/5">Manage bookings</a>
+      <a href="/admin/plans" class="rounded-xl border border-white/10 px-4 py-2 hover:bg-white/5">Manage plans</a>
+      <a href="/admin/workspaces" class="rounded-xl border border-white/10 px-4 py-2 hover:bg-white/5">Workspace tree</a>
+    </nav>
+  </div>
+
+  <div id="dashboard-error" role="alert" class="mb-6 hidden rounded-xl border border-rose-400/20 bg-rose-400/10 px-4 py-3 text-sm text-rose-300"></div>
+  <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    {% for label, icon, key in [("Users", "users", "users"), ("Today's bookings", "calendar-check", "today_bookings"), ("Active members", "badge-check", "active_members"), ("Monthly revenue", "wallet", "monthly_revenue")] %}
+    <article class="glass p-5 transition hover:-translate-y-1">
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-slate-400">{{ label }}</p>
+        <span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-400/10 text-violet-300"><i data-lucide="{{ icon }}" class="h-5 w-5"></i></span>
+      </div>
+      <p id="stat-{{ key }}" class="mt-5 h-9 animate-pulse rounded bg-white/10 text-2xl font-bold" aria-live="polite"> </p>
+      <p class="mt-2 text-xs text-slate-500">{% if key == "monthly_revenue" %}Successful payments this month{% elif key == "active_members" %}Paid member plans{% else %}Current workspace accounts{% endif %}</p>
+    </article>
+    {% endfor %}
+  </div>
+
+  <div class="mt-6 grid gap-5 xl:grid-cols-2">
+    <article class="glass p-5 sm:p-6">
+      <div class="mb-5"><h2 class="font-bold">Bookings over the last 14 days</h2><p class="mt-1 text-xs text-slate-400">Daily booking volume</p></div>
+      <div class="h-72"><canvas id="bookings-chart" aria-label="Bookings over the last 14 days" role="img"></canvas></div>
+    </article>
+    <article class="glass p-5 sm:p-6">
+      <div class="mb-5"><h2 class="font-bold">Bookings by workspace type</h2><p class="mt-1 text-xs text-slate-400">All booking requests</p></div>
+      <div class="mx-auto h-72 max-w-sm"><canvas id="workspace-chart" aria-label="Bookings by workspace type" role="img"></canvas></div>
+    </article>
+    <article class="glass p-5 sm:p-6 xl:col-span-2">
+      <div class="mb-5"><h2 class="font-bold">Revenue by plan and week</h2><p class="mt-1 text-xs text-slate-400">Successful payments across the latest four weeks</p></div>
+      <div class="h-72"><canvas id="revenue-chart" aria-label="Revenue by plan and week" role="img"></canvas></div>
+    </article>
+  </div>
+
+  <article class="glass mt-6 overflow-hidden">
+    <div class="flex items-center justify-between border-b border-white/10 px-5 py-4 sm:px-6">
+      <div><h2 class="font-bold">Latest bookings</h2><p class="mt-1 text-xs text-slate-400">Most recent activity</p></div>
+      <a href="/admin/bookings" class="text-sm font-semibold text-violet-300 hover:text-violet-200">View all</a>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[680px] text-left text-sm">
+        <thead class="text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-6 py-3">Booking</th><th class="px-6 py-3">Member</th><th class="px-6 py-3">Workspace</th><th class="px-6 py-3">Status</th><th class="px-6 py-3 text-right">Total</th></tr></thead>
+        <tbody id="latest-bookings" class="divide-y divide-white/5"><tr><td colspan="5" class="px-6 py-8 text-center text-slate-400">Loading latest bookings...</td></tr></tbody>
+      </table>
+    </div>
+  </article>
+</section>
+<script>
+  (function () {
+    const errorBox = document.getElementById('dashboard-error');
+    const number = value => Number(value).toLocaleString();
+    const colors = ['#818cf8', '#c084fc', '#f0abfc', '#34d399', '#fbbf24'];
+    const chartOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {legend: {labels: {color: '#cbd5e1'}}},
+      scales: {
+        x: {ticks: {color: '#94a3b8'}, grid: {color: 'rgba(255,255,255,.06)'}},
+        y: {ticks: {color: '#94a3b8'}, grid: {color: 'rgba(255,255,255,.06)'}}
+      }
+    };
+
+    fetch('/api/admin/stats')
+      .then(response => {
+        if (!response.ok) throw new Error('Could not load dashboard statistics.');
+        return response.json();
+      })
+      .then(data => {
+        const stats = data.stats;
+        document.getElementById('stat-users').textContent = number(stats.users);
+        document.getElementById('stat-today_bookings').textContent = number(stats.today_bookings);
+        document.getElementById('stat-active_members').textContent = number(stats.active_members);
+        document.getElementById('stat-monthly_revenue').textContent = 'PKR ' + number(stats.monthly_revenue);
+        document.querySelectorAll('[id^="stat-"]').forEach(node => node.classList.remove('animate-pulse', 'bg-white/10'));
+
+        const latest = document.getElementById('latest-bookings');
+        latest.replaceChildren();
+        if (!data.latest_bookings.length) {
+          const row = document.createElement('tr');
+          const cell = document.createElement('td');
+          cell.colSpan = 5;
+          cell.className = 'px-6 py-8 text-center text-slate-400';
+          cell.textContent = 'No bookings yet.';
+          row.append(cell);
+          latest.append(row);
+        } else {
+          data.latest_bookings.forEach(item => {
+            const row = document.createElement('tr');
+            [item.code, item.user, item.workspace, item.status.replaceAll('_', ' '), 'PKR ' + number(item.total)].forEach((value, index) => {
+              const cell = document.createElement('td');
+              cell.className = 'px-6 py-4 ' + (index === 4 ? 'text-right font-mono' : 'text-slate-300');
+              cell.textContent = value;
+              row.append(cell);
+            });
+            latest.append(row);
+          });
+        }
+
+        new Chart(document.getElementById('bookings-chart'), {
+          type: 'line',
+          data: {
+            labels: data.bookings_last_14_days.labels,
+            datasets: [{label: 'Bookings', data: data.bookings_last_14_days.values, borderColor: colors[0], backgroundColor: 'rgba(129,140,248,.15)', fill: true, tension: .35}]
+          },
+          options: chartOptions
+        });
+        new Chart(document.getElementById('workspace-chart'), {
+          type: 'doughnut',
+          data: {labels: data.bookings_by_type.labels, datasets: [{data: data.bookings_by_type.values, backgroundColor: colors, borderColor: '#0b0b14', borderWidth: 3}]},
+          options: {...chartOptions, scales: {}}
+        });
+        new Chart(document.getElementById('revenue-chart'), {
+          type: 'bar',
+          data: {labels: data.revenue_by_plan.labels, datasets: data.revenue_by_plan.datasets.map((dataset, index) => ({...dataset, backgroundColor: colors[index % colors.length], borderRadius: 6}))},
+          options: chartOptions
+        });
+      })
+      .catch(error => {
+        errorBox.textContent = error.message;
+        errorBox.classList.remove('hidden');
+        document.querySelectorAll('[id^="stat-"]').forEach(node => {
+          node.textContent = 'Unavailable';
+          node.classList.remove('animate-pulse', 'bg-white/10');
+        });
+        document.getElementById('latest-bookings').innerHTML = '<tr><td colspan="5" class="px-6 py-8 text-center text-rose-300">Latest bookings could not be loaded.</td></tr>';
+      });
+  })();
+</script>
+{% endblock %}

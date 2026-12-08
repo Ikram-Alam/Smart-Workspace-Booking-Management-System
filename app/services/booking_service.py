@@ -214,3 +214,50 @@ def cancel_booking(db: Session, user: User, booking_id: int) -> tuple[Booking, f
     except Exception:
         db.rollback()
         raise
+
+
+def approve_hall_booking(db: Session, booking_id: int) -> Booking:
+    try:
+        booking = (
+            db.query(Booking)
+            .filter(Booking.id == booking_id)
+            .with_for_update()
+            .first()
+        )
+        if booking is None:
+            raise LookupError("Booking not found")
+        if booking.booking_type != "conference_hall" or booking.status != "PENDING_APPROVAL":
+            raise ValueError("Only pending conference hall bookings can be approved")
+
+        result = get_gateway("a").process_payment(booking.total, "success")
+        payment = Payment(
+            booking_id=booking.id,
+            provider=result.provider,
+            amount=booking.total,
+            status=result.status,
+            reference=result.reference,
+        )
+        db.add(payment)
+        event_data = {
+            "user_id": booking.user_id,
+            "code": booking.code,
+            "amount": booking.total,
+        }
+        event_bus = default_bus()
+        if result.status == "SUCCESS":
+            booking.status = "CONFIRMED"
+            event_bus.publish("payment.success", event_data, db)
+            event_bus.publish("booking.confirmed", event_data, db)
+        elif result.status == "FAILED":
+            booking.status = "CANCELLED"
+            event_bus.publish("payment.failed", event_data, db)
+        else:
+            booking.status = "PENDING_PAYMENT"
+            event_bus.publish("payment.pending", event_data, db)
+
+        db.commit()
+        db.refresh(booking)
+        return booking
+    except Exception:
+        db.rollback()
+        raise

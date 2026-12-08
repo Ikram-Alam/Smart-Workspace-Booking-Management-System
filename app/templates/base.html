@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}WorkSpace{% endblock %}</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3"></script>
   <script>
     tailwind.config = {
       darkMode: "class",
@@ -55,7 +56,17 @@
             </div>
           </details>
           <span class="hidden text-sm text-slate-400 sm:block">{{ current_user.name }}</span>
-          {% if current_user.role == "admin" %}<a href="/admin/workspaces" class="rounded-full border border-fuchsia-400/30 bg-fuchsia-400/10 px-3 py-1 text-xs text-fuchsia-300">Admin</a>{% endif %}
+          {% if current_user.role == "admin" %}
+          <details class="relative">
+            <summary class="cursor-pointer rounded-full border border-fuchsia-400/30 bg-fuchsia-400/10 px-3 py-1 text-xs text-fuchsia-300">Admin</summary>
+            <div class="absolute right-0 z-30 mt-3 w-48 rounded-xl border border-white/10 bg-slate-950/95 p-2 shadow-xl">
+              <a href="/admin" class="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">Dashboard</a>
+              <a href="/admin/bookings" class="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">Bookings</a>
+              <a href="/admin/plans" class="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">Membership plans</a>
+              <a href="/admin/workspaces" class="block rounded-lg px-3 py-2 text-sm hover:bg-white/5">Workspace tree</a>
+            </div>
+          </details>
+          {% endif %}
           <form action="/logout" method="post"><button class="rounded-xl border border-white/10 px-4 py-2 text-sm hover:bg-white/10">Logout</button></form>
         {% else %}
           <a href="/login" class="rounded-xl px-4 py-2 text-sm hover:bg-white/10">Login</a>
@@ -64,7 +75,7 @@
       </div>
     </div>
   </nav>
-  <main class="mx-auto max-w-7xl px-4 sm:px-6">
+  <main class="page-enter mx-auto max-w-7xl px-4 sm:px-6">
     {% block content %}{% endblock %}
   </main>
   <script>lucide.createIcons();</script>

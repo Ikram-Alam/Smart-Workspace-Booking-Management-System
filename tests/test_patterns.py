@@ -352,6 +352,180 @@ def test_checkout_booking_notifications_and_refund_lifecycle():
             db.close()
 
 
+def test_phase5_admin_dashboard_plans_hall_approval_and_pattern_demo():
+    db = SessionLocal()
+    try:
+        hall_id = db.query(WorkspaceNode).filter_by(node_type="conference_hall").one().id
+        basic_plan_id = db.query(MembershipPlan).filter_by(strategy_key="basic").one().id
+        hall_start = None
+        for day_offset in range(3650):
+            candidate = datetime(2099, 12, 10, 10, 0) + timedelta(days=day_offset)
+            conflict = db.query(Booking.id).filter(
+                Booking.workspace_id == hall_id,
+                Booking.status != "CANCELLED",
+                Booking.start_time < candidate + timedelta(hours=2),
+                Booking.end_time > candidate,
+            ).first()
+            if conflict is None:
+                hall_start = candidate
+                break
+        assert hall_start is not None
+    finally:
+        db.close()
+
+    booking_id = None
+    try:
+        with TestClient(app) as client:
+            client.post(
+                "/login",
+                data={"email": "ali@example.com", "password": "member123"},
+                follow_redirects=False,
+            )
+            assert client.get("/admin").status_code == 403
+            assert client.get("/admin/plans").status_code == 403
+            assert client.get("/api/admin/stats").status_code == 403
+
+            client.post(
+                "/login",
+                data={"email": "admin@workspace.com", "password": "admin123"},
+                follow_redirects=False,
+            )
+            dashboard = client.get("/admin")
+            assert dashboard.status_code == 200
+            stats = client.get("/api/admin/stats")
+            assert stats.status_code == 200
+            data = stats.json()
+            assert data["stats"]["users"] >= 3
+            assert len(data["bookings_last_14_days"]["labels"]) == 14
+            assert len(data["revenue_by_plan"]["labels"]) == 4
+            assert client.get("/admin/bookings").status_code == 200
+
+            plans_page = client.get("/admin/plans")
+            assert plans_page.status_code == 200
+            protected_delete = client.post(f"/admin/plans/{basic_plan_id}/delete", follow_redirects=False)
+            assert protected_delete.status_code == 303
+            assert "assigned to users" in client.get(protected_delete.headers["location"]).text
+
+            create_plan = client.post(
+                "/admin/plans",
+                data={
+                    "name": "Phase 5 Temp",
+                    "monthly_price": "1200",
+                    "discount_percent": "12",
+                    "strategy_key": "premium",
+                },
+                follow_redirects=False,
+            )
+            assert create_plan.status_code == 303
+            db = SessionLocal()
+            try:
+                temp_plan_id = db.query(MembershipPlan).filter_by(name="Phase 5 Temp").one().id
+            finally:
+                db.close()
+
+            update_plan = client.post(
+                f"/admin/plans/{temp_plan_id}",
+                data={
+                    "name": "Phase 5 Updated",
+                    "monthly_price": "1500",
+                    "discount_percent": "15",
+                    "strategy_key": "business",
+                },
+                follow_redirects=False,
+            )
+            assert update_plan.status_code == 303
+            assert "Phase 5 Updated" in client.get("/admin/plans").text
+            delete_plan = client.post(f"/admin/plans/{temp_plan_id}/delete", follow_redirects=False)
+            assert delete_plan.status_code == 303
+
+            client.post(
+                "/login",
+                data={"email": "sara@example.com", "password": "member123"},
+                follow_redirects=False,
+            )
+            hall_booking = client.post("/api/bookings", json={
+                "workspace_id": hall_id,
+                "start": hall_start.isoformat(),
+                "end": (hall_start + timedelta(hours=2)).isoformat(),
+                "addon_keys": [],
+                "provider": "a",
+                "simulate": "success",
+            })
+            assert hall_booking.status_code == 201
+            booking_id = hall_booking.json()["id"]
+            assert hall_booking.json()["status"] == "PENDING_APPROVAL"
+            assert hall_booking.json()["payment"] is None
+            assert client.post(f"/admin/bookings/{booking_id}/approve").status_code == 403
+
+            client.post(
+                "/login",
+                data={"email": "admin@workspace.com", "password": "admin123"},
+                follow_redirects=False,
+            )
+            approval = client.post(
+                f"/admin/bookings/{booking_id}/approve",
+                follow_redirects=False,
+            )
+            assert approval.status_code == 303
+            db = SessionLocal()
+            try:
+                approved_booking = db.get(Booking, booking_id)
+                payment = db.query(Payment).filter_by(booking_id=booking_id).one()
+                notification_count = db.query(Notification).filter(
+                    Notification.message.contains(approved_booking.code)
+                ).count()
+                assert approved_booking.status == "CONFIRMED"
+                assert payment.status == "SUCCESS"
+                assert notification_count >= 2
+            finally:
+                db.close()
+            managed = client.get("/admin/bookings")
+            assert managed.status_code == 200
+            assert "approved and payment simulated" in managed.text
+
+            demo_page = client.get("/pattern-demo")
+            assert demo_page.status_code == 200
+            demo = client.get("/api/demo/run")
+            assert demo.status_code == 200
+            assert [step["pattern"] for step in demo.json()["steps"]] == [
+                "Composite",
+                "Factory",
+                "Decorator",
+                "Strategy",
+                "Adapter",
+                "Observer",
+            ]
+            assert demo.json()["result"]["status"] == "SUCCESS"
+            assert demo.json()["result"]["notifications_created"] >= 2
+            db = SessionLocal()
+            try:
+                assert db.query(Booking).filter_by(code="DEMO-BOOKING").count() == 0
+                assert db.query(Notification).filter(
+                    Notification.message.contains("DEMO-BOOKING")
+                ).count() == 0
+            finally:
+                db.close()
+    finally:
+        db = SessionLocal()
+        try:
+            if booking_id is not None:
+                booking = db.get(Booking, booking_id)
+                if booking:
+                    db.query(Notification).filter(
+                        Notification.message.contains(booking.code)
+                    ).delete(synchronize_session=False)
+                    db.query(Payment).filter_by(booking_id=booking_id).delete(synchronize_session=False)
+                    db.execute(
+                        booking_addons.delete().where(booking_addons.c.booking_id == booking_id)
+                    )
+                    db.delete(booking)
+            db.query(MembershipPlan).filter_by(name="Phase 5 Temp").delete(synchronize_session=False)
+            db.query(MembershipPlan).filter_by(name="Phase 5 Updated").delete(synchronize_session=False)
+            db.commit()
+        finally:
+            db.close()
+
+
 def test_admin_tree_requires_admin():
     with TestClient(app) as client:
         login = client.post(
