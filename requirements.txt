@@ -2,6 +2,7 @@ fastapi
 uvicorn
 jinja2
 sqlalchemy>=2
+psycopg[binary]
 psycopg2-binary
 python-jose[cryptography]
 passlib[bcrypt]
